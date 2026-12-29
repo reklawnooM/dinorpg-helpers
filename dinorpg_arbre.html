@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Arbre des Compétences</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* ── Light tokens ─────────────────────────────────────────── */
+:root {
+  --bg:      #f8fafc;
+  --bg2:     #ffffff;
+  --bg3:     #f1f5f9;
+  --border:  #e2e8f0;
+  --text:    #0f172a;
+  --muted:   #64748b;
+  --dim:     #64748b;
+  --shadow:  0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+  --shadow-md: 0 4px 16px rgba(0,0,0,.12);
+
+  --pill-bg:        #f1f5f9;
+  --pill-fg:        #334155;
+  --pill-hover:     #e2e8f0;
+  --pill-active-bg: #0f172a;
+  --pill-active-fg: #ffffff;
+}
+/* ── Dark tokens ──────────────────────────────────────────── */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f172a; --bg2: #1e293b; --bg3: #0f172a;
+    --border: #334155; --text: #e2e8f0; --muted: #94a3b8; --dim: #94a3b8;
+    --shadow: 0 1px 3px rgba(0,0,0,.3); --shadow-md: 0 4px 16px rgba(0,0,0,.45);
+    --pill-bg: #1e293b; --pill-fg: #cbd5e1; --pill-hover: #334155;
+    --pill-active-bg: #e2e8f0; --pill-active-fg: #0f172a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f172a; --bg2: #1e293b; --bg3: #0f172a;
+  --border: #334155; --text: #e2e8f0; --muted: #94a3b8; --dim: #94a3b8;
+  --shadow: 0 1px 3px rgba(0,0,0,.3); --shadow-md: 0 4px 16px rgba(0,0,0,.45);
+  --pill-bg: #1e293b; --pill-fg: #cbd5e1; --pill-hover: #334155;
+  --pill-active-bg: #e2e8f0; --pill-active-fg: #0f172a;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+  padding-left:  max(16px, env(safe-area-inset-left,  0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: 0;
+  padding-bottom: 32px;
+}
+
+/* ── App Header ───────────────────────────────────────────── */
+.app-header {
+  padding: 24px 0 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.app-header h1 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.app-header .subtitle {
+  color: var(--muted);
+  font-size: 13px;
+}
+.theme-btn {
+  margin-left: auto;
+  background: var(--pill-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 10px;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+  font-family: inherit;
+}
+.theme-btn:hover { background: var(--pill-hover); }
+
+/* ── Dinoz Bar ────────────────────────────────────────────── */
+.dinoz-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.dinoz-bar label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.dinoz-bar select {
+  background: var(--bg3);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 13px;
+  font-family: inherit;
+  min-width: 170px;
+  cursor: pointer;
+}
+.dinoz-bar select:focus { outline: none; border-color: var(--muted); }
+.btn {
+  background: var(--pill-bg);
+  color: var(--pill-fg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.btn:hover { background: var(--pill-hover); }
+.btn:disabled { opacity: 0.35; cursor: default; pointer-events: none; }
+.btn-danger:hover { border-color: #e74c3c; color: #e74c3c; }
+.btn-deblocage:not(:disabled):hover { border-color: #b8860b; color: #b8860b; }
+.btn-undo:not(:disabled):hover { border-color: #0e9e8e; color: #0e9e8e; }
+.dinoz-sep { width: 1px; height: 20px; background: var(--border); margin: 0 2px; flex-shrink: 0; }
+.dinoz-stats {
+  font-size: 12px;
+  color: var(--muted);
+  margin-left: auto;
+  white-space: nowrap;
+}
+.dinoz-stats strong { color: var(--text); font-weight: 600; }
+
+/* ── Tabs ─────────────────────────────────────────────────── */
+.tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.tab {
+  padding: 5px 16px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  background: var(--pill-bg);
+  border: 1px solid var(--border);
+  user-select: none;
+  transition: background .15s, box-shadow .15s;
+  /* text color set inline by JS */
+}
+.tab:hover { background: var(--pill-hover); }
+.tab.active {
+  background: var(--bg2);
+  border-color: currentColor;
+  box-shadow: 0 0 0 1px currentColor, var(--shadow);
+}
+
+/* ── Tree pane ────────────────────────────────────────────── */
+.tree-pane {
+  display: none;
+  padding: 24px;
+  overflow: auto;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+.tree-pane.active { display: block; }
+
+.tree-canvas {
+  position: relative;
+}
+
+/* ── Skill node ──────────────────────────────────────────── */
+.snode {
+  position: absolute;
+  width: 148px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 1.5px solid;
+  cursor: default;
+  background: var(--bg2);
+  transition: box-shadow 0.12s, transform 0.1s, opacity 0.15s, filter 0.15s;
+  z-index: 2;
+}
+.snode:hover {
+  z-index: 10;
+  transform: scale(1.05);
+  box-shadow: 0 0 14px -2px currentColor;
+}
+.snode .n-name {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+.snode .n-meta {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+}
+.snode .n-type {
+  font-size: 0.6rem;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-weight: 700;
+  color: #000;
+  opacity: 0.85;
+}
+.snode .n-level {
+  font-size: 0.6rem;
+  color: var(--dim);
+}
+
+/* ── Skill tracking states ───────────────────────────────── */
+.snode.available { cursor: pointer; }
+.snode.learned {
+  border-width: 5px;
+  filter: brightness(1.1);
+  cursor: pointer;
+}
+.snode.learned::after {
+  content: '✓';
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  font-size: 0.65rem;
+  font-weight: 900;
+  opacity: 0.9;
+}
+.snode.locked {
+  opacity: 0.6;
+  filter: saturate(0.15);
+  cursor: default;
+}
+.snode.inactive {
+  opacity: 0.45;
+  filter: saturate(0.2);
+  cursor: pointer;
+  border-style: dashed !important;
+}
+@keyframes skillPulse {
+  0%, 100% { box-shadow: 0 0 0 0 #e74c3c; }
+  50%       { box-shadow: 0 0 22px 8px #e74c3c; }
+}
+.snode.pulse { animation: skillPulse 1.2s ease-in-out 8; }
+.snode.inactive .n-name {
+  text-decoration: line-through;
+  text-decoration-color: #e67e22;
+}
+.snode.inactive::after {
+  content: '⊘';
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  font-size: 0.65rem;
+  color: #e67e22;
+}
+
+/* ── SVG connector lines ─────────────────────────────────── */
+.tree-svg {
+  position: absolute;
+  top: 0; left: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ── Tooltip ─────────────────────────────────────────────── */
+#tooltip {
+  position: fixed;
+  display: none;
+  z-index: 200;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  width: 300px;
+  pointer-events: none;
+  box-shadow: var(--shadow-md);
+}
+.tt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.tt-name {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.tt-badge {
+  flex-shrink: 0;
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 3px 7px;
+  border-radius: 4px;
+  color: #000;
+  margin-top: 2px;
+}
+.tt-desc {
+  font-size: 0.83rem;
+  line-height: 1.55;
+  color: var(--text);
+}
+.tt-note {
+  display: none;
+  font-size: 0.75rem;
+  color: var(--dim);
+  font-style: italic;
+  line-height: 1.4;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.tt-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 0.7rem;
+  color: var(--dim);
+}
+.tt-footer span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.tt-prereq {
+  display: none;
+  margin-top: 7px;
+  font-size: 0.72rem;
+  color: var(--dim);
+}
+.tt-prereq::before { content: '⬆ '; }
+.tt-unlocks {
+  display: none;
+  margin-top: 4px;
+  font-size: 0.72rem;
+  color: var(--dim);
+}
+.tt-unlocks::before { content: '⬇ '; }
+.tt-learned {
+  display: none;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <h1>Arbre des Compétences</h1>
+  <span class="subtitle">Simulateur de progression · 216 compétences actives</span>
+  <button class="theme-btn" onclick="toggleTheme()" title="Basculer le thème">◑</button>
+</div>
+
+<div class="dinoz-bar">
+  <label>Dinoz</label>
+  <select id="dinoz-select"></select>
+  <button class="btn" id="btn-add">+ Ajouter</button>
+  <button class="btn" id="btn-rename" disabled>✏ Renommer</button>
+  <button class="btn btn-danger" id="btn-delete" disabled>✕ Supprimer</button>
+  <div class="dinoz-sep"></div>
+  <button class="btn" id="btn-export">↓ Exporter</button>
+  <button class="btn" id="btn-import">↑ Importer</button>
+  <div class="dinoz-sep"></div>
+  <button class="btn btn-deblocage" id="btn-deblocage" disabled>⬆ Déblocage compétences suivantes</button>
+  <button class="btn btn-undo" id="btn-undo" disabled>↩ Annuler déblocage</button>
+  <div class="dinoz-stats" id="dinoz-stats"></div>
+</div>
+
+<div class="tabs" id="tabs"></div>
+<div id="panes"></div>
+
+<div id="tooltip">
+  <div class="tt-head">
+    <div class="tt-name" id="tt-name"></div>
+    <div class="tt-badge" id="tt-badge"></div>
+  </div>
+  <div class="tt-desc"    id="tt-desc"></div>
+  <div class="tt-note"    id="tt-note"></div>
+  <div class="tt-footer">
+    <span id="tt-element"></span>
+    <span id="tt-level"></span>
+    <span id="tt-type-full"></span>
+  </div>
+  <div class="tt-prereq"  id="tt-prereq"></div>
+  <div class="tt-unlocks" id="tt-unlocks"></div>
+  <div class="tt-learned" id="tt-learned"></div>
+</div>
+
+<script>
+// ── Theme ─────────────────────────────────────────────────────────────────────
+function getTheme() {
+  const a = document.documentElement.getAttribute('data-theme');
+  return a || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+}
+function toggleTheme() {
+  document.documentElement.setAttribute('data-theme', getTheme() === 'dark' ? 'light' : 'dark');
+}
+
+// ── Data ──────────────────────────────────────────────────────────────────────
+const DATA = {"meta":{"source":"DinoRPG codebase — core/src/models/dinoz/SkillList.mts","elements":["Feu","Bois","Eau","Foudre","Air","Spécial"],"types":{"P":"Permanent","E":"Évènement","A":"Attaque","S":"Spécial","C":"Collecte","U":"Unique","I":"Invocation"}},"skills":[{"name":"Griffes Enflammées","element":"Feu","description":"Augmente la puissance de tous les assauts de Feu de 7","type":"P","type_label":"Permanent","level":1,"prereq":null,"unlocks":["Souffle ardent","Chasseur de Goupignon"]},{"name":"Colère","element":"Feu","description":"Augmente la puissance du prochain assaut de 25%","type":"E","type_label":"Évènement","level":1,"prereq":null,"unlocks":["Sang Chaud","Furie"]},{"name":"Force","element":"Feu","description":"Augmente la puissance de tous les assauts de 1","type":"P","type_label":"Permanent","level":1,"prereq":null,"unlocks":["Charge","Arts Martiaux","Propulsion divine"]},{"name":"Braséro","element":"Spécial","description":"Attaque tous les ennemis avec un pouvoir Feu de 3","type":"E","type_label":"Évènement","level":2,"prereq":"Cœur de Phoenix","unlocks":["Détonation"],"sphere_group":"sphere_1"},{"name":"Souffle ardent","element":"Feu","description":"Attaque tous les ennemis avec un pouvoir de Feu 5","type":"A","type_label":"Attaque","level":2,"prereq":"Griffes Enflammées","unlocks":["Boule de feu","Combustion","Djinn"]},{"name":"Charge","element":"Feu","description":"Augmente la puissance du premier assaut de 5","type":"P","type_label":"Permanent","level":2,"prereq":"Force","unlocks":["Kamikaze"]},{"name":"Sang Chaud","element":"Feu","description":"Augmente l'initiative de 4","type":"P","type_label":"Permanent","level":2,"prereq":"Colère","unlocks":["Cœur Ardent","Sieste"]},{"name":"Furie","element":"Feu","description":"Augmente la puissance de tous les assauts de 3 et diminue toutes les défenses de 2","type":"P","type_label":"Permanent","level":2,"prereq":"Colère","unlocks":["Aura incandescente","Vengeance"]},{"name":"Chasseur de Goupignon","element":"Feu","description":"Permet au Dinoz de chasser des petits animaux dans certains lieux","type":"C","type_label":"Collecte","level":2,"prereq":"Griffes Enflammées","unlocks":["Coulée de lave","Chasseur de Géant"]},{"name":"Arts Martiaux","element":"Feu","description":"Augmente la puissance de tous les assauts de 2","type":"P","type_label":"Permanent","level":2,"prereq":"Force","unlocks":["Vigilance","Waïkikidô","Paume chalumeau","Bouddha"]},{"name":"Détonation","element":"Spécial","description":"Le Dinoz perd 5 PV et gagne 15 d'initiative","type":"E","type_label":"Évènement","level":3,"prereq":"Braséro","unlocks":[],"sphere_group":"sphere_1"},{"name":"Propulsion divine","element":"Spécial","description":"Augmente la vitesse des attaques Feu de 30%. Réduit l'élément Feu de 2.","type":"P","type_label":"Permanent","level":"Quetzu","prereq":"Force","unlocks":["Griffes infernales"]},{"name":"Vigilance","element":"Feu","description":"Augmente la défense Feu de 5","type":"P","type_label":"Permanent","level":3,"prereq":"Arts Martiaux","unlocks":["Chef de guerre"]},{"name":"Cœur Ardent","element":"Feu","description":"Augmente la puissance de tous les assauts de Feu de 12 et augmente le maximum de points de vie de 20","type":"P","type_label":"Permanent","level":3,"prereq":"Sang Chaud","unlocks":["Bénédiction des fées"]},{"name":"Coulée de lave","element":"Feu","description":"Attaque un ennemi avec un pouvoir de Feu 12","type":"A","type_label":"Attaque","level":3,"prereq":"Chasseur de Goupignon","unlocks":["Vulcain"]},{"name":"Sieste","element":"Feu","description":"Le Dinoz regagne jusqu'à 20 points de vie et s'endort","type":"A","type_label":"Attaque","level":3,"prereq":"Sang Chaud","unlocks":["Self Control"]},{"name":"Kamikaze","element":"Feu","description":"Attaque un ennemi avec un pouvoir de Feu 15 puis le Dinoz perd la moitié de sa vie","type":"A","type_label":"Attaque","level":3,"prereq":"Charge","unlocks":["Bélier","Sprint"]},{"name":"Chasseur de Géant","element":"Feu","description":"Permet au Dinoz de chasser des animaux moyens dans certains lieux","type":"C","type_label":"Collecte","level":3,"prereq":"Chasseur de Goupignon","unlocks":["Chasseur de Dragon"]},{"name":"Boule de feu","element":"Feu","description":"Attaque un ennemi avec un pouvoir de Feu 7","type":"A","type_label":"Attaque","level":3,"prereq":"Souffle ardent","unlocks":["Armure d'Ifrit"]},{"name":"Waïkikidô","element":"Feu","description":"Augmente les chances de contre-attaque de 10% et le maximum de points de vie de 20. Diminue l'initiative du Dinoz de 5","type":"P","type_label":"Permanent","level":3,"prereq":"Arts Martiaux","unlocks":["Armure de basalte"]},{"name":"Aura incandescente","element":"Feu","description":"Augmente l'élément Feu de 2","type":"P","type_label":"Permanent","level":3,"prereq":"Furie","unlocks":["Météores","Golem"]},{"name":"Vengeance","element":"Feu","description":"Augmente les chances de contre-attaque de 5%","type":"P","type_label":"Permanent","level":3,"prereq":"Furie","unlocks":["Vendetta","Ondine"]},{"name":"Combustion","element":"Feu","description":"Tous les ennemis perdent des points de vie égaux à leur élément Bois (soumis équilibrage)","type":"E","type_label":"Évènement","level":3,"prereq":"Souffle ardent","unlocks":["Torche","Maître élémentaire","Totem ancestral aéroporté"]},{"name":"Paume chalumeau","element":"Feu","description":"Attaque un ennemi avec un pouvoir de Feu 10 puis diminue l'initiative du Dinoz de 15","type":"A","type_label":"Attaque","level":3,"prereq":"Arts Martiaux","unlocks":["Salamandre"]},{"name":"Cœur de Phoenix","element":"Spécial","description":"Augmente le nombre de PV récupérés lors du repos de 15%","type":"P","type_label":"Permanent","level":1,"prereq":null,"unlocks":["Braséro"],"sphere_group":"sphere_1"},{"name":"Bouddha","element":"Spécial","description":"Renforce la défense dans chaque élément de 10 points pour toute l'équipe","type":"I","type_label":"Invocation","level":"Hippoclamp","prereq":"Concentration","unlocks":[]},{"name":"Griffes infernales","element":"Spécial","description":"Enflamme l'adversaire et lui inflige des dégâts de Feu à chaque tour, basés sur la valeur de son élément Feu","type":"S","type_label":"Spécial","level":"Quetzu","prereq":"Propulsion divine","unlocks":[]},{"name":"Chasseur de Dragon","element":"Feu","description":"Permet au Dinoz de chasser des animaux très rares et dangereux dans certains lieux","type":"C","type_label":"Collecte","level":4,"prereq":"Chasseur de Géant","unlocks":[]},{"name":"Bélier","element":"Feu","description":"Augmente la puissance du premier assaut de 20","type":"P","type_label":"Permanent","level":4,"prereq":"Kamikaze","unlocks":[]},{"name":"Torche","element":"Feu","description":"Le Dinoz s'enflamme pour une durée longue. Il perd 1 PV par cycle, sa défense en Feu augmente de 10 et les ennemis qui l'attaquent en mêlée subissent des dégâts relatifs à son élément Feu (soumis à équilibrage).","type":"E","type_label":"Évènement","level":4,"prereq":"Combustion","unlocks":[]},{"name":"Self Control","element":"Feu","description":"Immunise le Dinoz contre tous les statuts négatifs et diminue son initiative de 3","type":"S","type_label":"Spécial","level":4,"prereq":"Sieste","unlocks":["Brave"]},{"name":"Sprint","element":"Feu","description":"Augmente l'initiative de 6","type":"P","type_label":"Permanent","level":4,"prereq":"Kamikaze","unlocks":[],"inactive":true},{"name":"Vendetta","element":"Feu","description":"Augmente les chances de contre-attaque de 20%","type":"P","type_label":"Permanent","level":4,"prereq":"Vengeance","unlocks":[],"inactive":true},{"name":"Météores","element":"Feu","description":"Attaque tous les ennemis avec un pouvoir de Feu 10","type":"A","type_label":"Attaque","level":4,"prereq":"Aura incandescente","unlocks":[]},{"name":"Chef de guerre","element":"Feu","description":"Augmente la puissance de tous les assauts de tous les Dinoz du Groupe de 2","type":"P","type_label":"Permanent","level":4,"prereq":"Vigilance","unlocks":[]},{"name":"Armure de basalte","element":"Feu","description":"Augmente l'armure de 15%","type":"P","type_label":"Permanent","level":4,"prereq":"Waïkikidô","unlocks":[],"inactive":true},{"name":"Maître élémentaire","element":"Feu","description":"Augmente les éléments Eau et Feu de 2","type":"P","type_label":"Permanent","level":4,"prereq":"Combustion","unlocks":[],"inactive":true},{"name":"Salamandre","element":"Spécial","description":"Attaque un ennemi avec une invocation de Feu 30","type":"I","type_label":"Invocation","level":"Feross","prereq":"Coup fatal","unlocks":[]},{"name":"Vulcain","element":"Spécial","description":"Attaque tous les ennemis avec une invocation de Feu 20","type":"I","type_label":"Invocation","level":"Moueffe","prereq":"Coulée de lave","unlocks":[]},{"name":"Armure d'Ifrit","element":"Spécial","description":"Augmente la défense des alliés contre le Feu de 20","type":"I","type_label":"Invocation","level":"Pigmou","prereq":"Boule de feu","unlocks":[]},{"name":"Brave","element":"Feu","description":"Le Dinoz ne pourra plus faire partie d'un Groupe. Augmente l'élément Feu de 6 et le maximum de vie de 50. Augmente également l'initiative du Dinoz d'un pouvoir Feu de 2.","type":"S","type_label":"Spécial","level":5,"prereq":"Self Control","unlocks":[]},{"name":"Carapace","element":"Bois","description":"Augmente l'armure de 5%","type":"P","type_label":"Permanent","level":1,"prereq":null,"unlocks":["Vignes","Sympathique"]},{"name":"Sauvagerie","element":"Bois","description":"Augmente la puissance des assauts de Bois de 5","type":"P","type_label":"Permanent","level":1,"prereq":null,"unlocks":["Renforts Korgon","Ténacité"]},{"name":"Endurance","element":"Bois","description":"Augmente la défense Bois de 2","type":"P","type_label":"Permanent","level":1,"prereq":null,"unlocks":["Fouille","Croissance"]},{"name":"Lanceur de gland","element":"Spécial","description":"Lance un gland sur un ennemi avec un pouvoir Bois de 5","type":"A","type_label":"Attaque","level":1,"prereq":null,"unlocks":["Gratteur"],"sphere_group":"sphere_2"},{"name":"Vignes","element":"Bois","description":"Diminue l'initiative d'un ennemi au sol avec un pouvoir Bois de 2","type":"E","type_label":"Évènement","level":2,"prereq":"Carapace","unlocks":["État Primal","Printemps précoce"]},{"name":"Renforts Korgon","element":"Bois","description":"Appelle un korgon pour aider à combattre, ses capacités sont augmentées d'un pouvoir Bois de 3","type":"E","type_label":"Évènement","level":2,"prereq":"Sauvagerie","unlocks":["Instinct Sauvage","Acrobate"]},{"name":"Sympathique","element":"Bois","description":"Le Dinoz peut être suivi par un Dinoz supplémentaire et peut avoir un renfort actif supplémentaire","type":"S","type_label":"Spécial","level":2,"prereq":"Carapace","unlocks":["Planificateur","Heritage Faroe"]},{"name":"Ténacité","element":"Bois","description":"Augmente le minimum de dégâts de 1","type":"P","type_label":"Permanent","level":2,"prereq":"Sauvagerie","unlocks":["Charisme","Résistance à la magie","Hadès"]},{"name":"Fouille","element":"Bois","description":"Permet au Dinoz de trouver des artéfacts dans certains lieux","type":"C","type_label":"Collecte","level":2,"prereq":"Endurance","unlocks":["Détective","Expert en fouille"]},{"name":"Croissance","element":"Bois","description":"Augmente la puissance de tous les assauts de 1 et augmente le maximum de points de vie de 20","type":"P","type_label":"Permanent","level":2,"prereq":"Endurance","unlocks":["Cocon","Large Mâchoire"]},{"name":"Gratteur","element":"Spécial","description":"Permet au Dinoz de chercher une case supplémentaire","type":"C","type_label":"Collecte","level":2,"prereq":"Lanceur de gland","unlocks":["Grosse beigne"],"sphere_group":"sphere_2"},{"name":"État Primal","element":"Bois","description":"Annule tous les statuts positifs des ennemis et tous les statuts négatifs des alliés","type":"E","type_label":"Évènement","level":3,"prereq":"Vignes","unlocks":["Bénédiction des fées","Choc"]},{"name":"Détective","element":"Bois","description":"Permet au Dinoz de chercher des artéfacts rares à certains endroits","type":"C","type_label":"Collecte","level":3,"prereq":"Fouille","unlocks":["Archéologue"]},{"name":"Cocon","element":"Bois","description":"Augmente de 2 les PV récupérés par heure lors du repos","type":"S","type_label":"Spécial","level":3,"prereq":"Croissance","unlocks":["Armure de basalte","Géant"]},{"name":"Instinct Sauvage","element":"Bois","description":"Augmente de 2 l'élément Bois","type":"P","type_label":"Permanent","level":3,"prereq":"Renforts Korgon","unlocks":["Ingénieur","Loup-Garou","Secousse"]},{"name":"Large Mâchoire","element":"Bois","description":"Augmente la puissance des assauts de Bois de 15","type":"P","type_label":"Permanent","level":3,"prereq":"Croissance","unlocks":[]},{"name":"Acrobate","element":"Bois","description":"Augmente la vitesse du Dinoz de 15%","type":"P","type_label":"Permanent","level":3,"prereq":"Renforts Korgon","unlocks":[]},{"name":"Printemps précoce","element":"Bois","description":"Tous les autres combattants alliés regagnent jusqu'à autant de points de vie que l'élément Bois du Dinoz","type":"E","type_label":"Évènement","level":3,"prereq":"Vignes","unlocks":["Garde forestier","Reine de la ruche"]},{"name":"Charisme","element":"Bois","description":"Le Dinoz peut être suivi par un Dinoz supplémentaire","type":"S","type_label":"Spécial","level":3,"prereq":"Ténacité","unlocks":["Leader","Roi des singes"]},{"name":"Résistance à la magie","element":"Bois","description":"Annule tous les effets négatifs de ce Dinoz","type":"E","type_label":"Évènement","level":3,"prereq":"Ténacité","unlocks":["Increvable"]},{"name":"Planificateur","element":"Bois","description":"Permet au Dinoz de chercher une case supplémentaire","type":"C","type_label":"Collecte","level":3,"prereq":"Sympathique","unlocks":[]},{"name":"Heritage Faroe","element":"Bois","description":"Augmente la puissance des assauts Bois de 12 et l'armure de 10%","type":"P","type_label":"Permanent","level":3,"prereq":"Sympathique","unlocks":["Armure d'Ifrit","Esprit Gorilloz"]},{"name":"Expert en fouille","element":"Bois","description":"Permet au Dinoz de chercher une case de plus lors d'une action de fouille","type":"C","type_label":"Collecte","level":3,"prereq":"Fouille","unlocks":[]},{"name":"Grosse beigne","element":"Spécial","description":"Double la puissance du prochain assaut","type":"E","type_label":"Évènement","level":3,"prereq":"Gratteur","unlocks":[],"sphere_group":"sphere_2"},{"name":"Esprit Gorilloz","element":"Bois","description":"Appelle un esprit Gorilloz pour aider à combattre, ses capacités sont augmentées d'un pouvoir Bois de 5","type":"E","type_label":"Évènement","level":4,"prereq":"Heritage Faroe","unlocks":[]},{"name":"Leader","element":"Bois","description":"Augmente le nombre maximum de Dinoz actifs de 3 (non cumulable)","type":"U","type_label":"Unique","level":4,"prereq":"Charisme","unlocks":[]},{"name":"Ingénieur","element":"Bois","description":"Tous les Dinoz débloquent un emplacement d'équipement supplémentaire (non cumulable)","type":"U","type_label":"Unique","level":4,"prereq":"Instinct Sauvage","unlocks":[]},{"name":"Géant","element":"Bois","description":"Augmente la puissance de tous les assauts de 5, augmente le maximum de points de vie de 30 et diminue la vitesse de 20%","type":"P","type_label":"Permanent","level":4,"prereq":"Cocon","unlocks":["Colosse"]},{"name":"Garde forestier","element":"Bois","description":"Augmente de 3 la défense Bois de tous les Dinoz du groupe","type":"P","type_label":"Permanent","level":4,"prereq":"Printemps précoce","unlocks":["Yggdrasil"]},{"name":"Archéologue","element":"Bois","description":"Permet au Dinoz de trouver des artéfacts rares ou exceptionnels à certains endroits","type":"C","type_label":"Collecte","level":4,"prereq":"Détective","unlocks":[]},{"name":"Bénédiction des fées","element":"Spécial","description":"Ajoute 10 points d'initiative à tous les Dinoz de l'équipe","type":"I","type_label":"Invocation","level":"Gorilloz","prereq":"Cœur Ardent","unlocks":[]},{"name":"Choc","element":"Bois","description":"Ajoute la valeur de l'élément Bois sur les assauts Foudre, et vice-versa","type":"P","type_label":"Permanent","level":4,"prereq":"État Primal","unlocks":[],"inactive":true},{"name":"Loup-Garou","element":"Spécial","description":"Attaque tous les ennemis avec une invocation de Bois 30","type":"I","type_label":"Invocation","level":"Castivore","prereq":"Instinct Sauvage","unlocks":[]},{"name":"Colosse","element":"Bois","description":"Augmente la puissance de tous les assauts de 15, augmente le maximum de points de vie de 50 et diminue la vitesse de 20%","type":"P","type_label":"Permanent","level":5,"prereq":"Géant","unlocks":[]},{"name":"Canon à eau","element":"Eau","description":"Attaque un ennemi avec un pouvoir Eau de 6","type":"A","type_label":"Attaque","level":1,"prereq":null,"unlocks":["Gel","Douche écossaise"]},{"name":"Perception","element":"Eau","description":"Augmente la puissance de tous les assauts Eau de 4, et permet au Dinoz d'annuler l'effet intangible à chaque assaut. Annule également l'effet des compétences coup sournois et coup fatal.","type":"P","type_label":"Permanent","level":1,"prereq":null,"unlocks":["Coup Sournois","Apprenti Pêcheur"]},{"name":"Mutation","element":"Eau","description":"Augmente les PV max de 30","type":"P","type_label":"Permanent","level":1,"prereq":null,"unlocks":["Poche ventrale","Karaté sous-marin","Écailles luminescentes"]},{"name":"Vitalité","element":"Spécial","description":"Augmente les PV max de 10","type":"P","type_label":"Permanent","level":1,"prereq":null,"unlocks":["Moignons liquides"],"sphere_group":"sphere_3"},{"name":"Gel","element":"Eau","description":"Attaque un ennemi avec un pouvoir Eau de 5 et le ralentit pour une durée moyenne","type":"A","type_label":"Attaque","level":2,"prereq":"Canon à eau","unlocks":["Zéro Absolu","Pétrification"]},{"name":"Douche écossaise","element":"Eau","description":"Attaque tous les ennemis avec un pouvoir Eau de 2","type":"E","type_label":"Évènement","level":2,"prereq":"Canon à eau","unlocks":["Acupuncture","Sapeur"]},{"name":"Coup Sournois","element":"Eau","description":"Attaque un ennemi. En cas de réussite l'ennemi perd la moitié de ses points de vie (soumis à équilibrage) s'il n'a pas la compétence perception. Note : ne fonctionne pas sur les boss.","type":"A","type_label":"Attaque","level":2,"prereq":"Perception","unlocks":["Coup fatal","Entrainement sous-marin","Hadès"]},{"name":"Apprenti Pêcheur","element":"Eau","description":"Permet au Dinoz de pêcher de petits poissons à certains endroits","type":"C","type_label":"Collecte","level":2,"prereq":"Perception","unlocks":["Pêcheur confirmé","Marécage"]},{"name":"Poche ventrale","element":"Eau","description":"Déverrouille un emplacement d'équipement supplémentaire","type":"S","type_label":"Spécial","level":2,"prereq":"Mutation","unlocks":["Sumo","Sans pitié"]},{"name":"Karaté sous-marin","element":"Eau","description":"Augmente la puissance de tous les assauts et pouvoirs d'Eau de 10","type":"P","type_label":"Permanent","level":2,"prereq":"Mutation","unlocks":["Clone aqueux","Griffes empoisonnées"]},{"name":"Écailles luminescentes","element":"Spécial","description":"Augmente l'armure de 10%","type":"P","type_label":"Permanent","level":"Quetzu","prereq":"Mutation","unlocks":["Peau de serpent"]},{"name":"Moignons liquides","element":"Spécial","description":"Diminue l'initiative d'un ennemi de 25","type":"A","type_label":"Attaque","level":2,"prereq":"Vitalité","unlocks":["Déluge"],"sphere_group":"sphere_3"},{"name":"Zéro Absolu","element":"Eau","description":"Augmente la défense contre le Feu de 25","type":"P","type_label":"Permanent","level":3,"prereq":"Gel","unlocks":["Maître élémentaire"]},{"name":"Pétrification","element":"Eau","description":"Pétrifie un ennemi pour une durée moyenne, il ne peut plus agir mais son armure augmente de 50%","type":"A","type_label":"Attaque","level":3,"prereq":"Gel","unlocks":["Rayon Kaar-Sher"]},{"name":"Acupuncture","element":"Eau","description":"Confère les statuts Régénération (regagne 1 PV par cycle) et Épineux (les assaillants en mêlée subissent 1 point de dégât par attaque) pour une durée longue","type":"E","type_label":"Évènement","level":3,"prereq":"Douche écossaise","unlocks":[]},{"name":"Sapeur","element":"Eau","description":"Augmente la probabilité d'utilisation des équipements de 50%","type":"S","type_label":"Spécial","level":3,"prereq":"Douche écossaise","unlocks":["Magasinier","Bulle"]},{"name":"Coup fatal","element":"Eau","description":"Attaque un ennemi. S'il est touché, il perd tous ses points de vie (soumis à équilibrage) s'il n'a pas la compétence perception. Note : ne fonctionne pas sur les boss.","type":"A","type_label":"Attaque","level":3,"prereq":"Coup Sournois","unlocks":["Salamandre"]},{"name":"Entrainement sous-marin","element":"Eau","description":"Augmente les PV max de 10","type":"P","type_label":"Permanent","level":3,"prereq":"Coup Sournois","unlocks":["Entrainement sous-marin avancé"]},{"name":"Pêcheur confirmé","element":"Eau","description":"Permet au Dinoz de pêcher de gros poissons à certains endroits","type":"C","type_label":"Collecte","level":3,"prereq":"Apprenti Pêcheur","unlocks":["Maître pêcheur"]},{"name":"Marécage","element":"Eau","description":"Ralentit tous les ennemis de 50% pour une durée moyenne","type":"E","type_label":"Évènement","level":3,"prereq":"Apprenti Pêcheur","unlocks":["Électrolyse"]},{"name":"Sumo","element":"Eau","description":"Augmente les PV max de 100","type":"P","type_label":"Permanent","level":3,"prereq":"Poche ventrale","unlocks":["Cuisinier"]},{"name":"Sans pitié","element":"Eau","description":"Les assauts ciblent l'ennemi avec le moins de PV","type":"S","type_label":"Spécial","level":3,"prereq":"Poche ventrale","unlocks":["Ondine"]},{"name":"Clone aqueux","element":"Eau","description":"Crée une copie du lanceur avec 1 PV. La copie hérite seulement des statistiques de bases du lanceur (attaque, défense, esquive, multi-coups, contre, coup critique).","type":"E","type_label":"Évènement","level":3,"prereq":"Karaté sous-marin","unlocks":["Increvable"]},{"name":"Griffes empoisonnées","element":"Eau","description":"Si un assaut d'Eau du Dinoz touche un ennemi, il est empoisonné pour une durée moyenne et le poison inflige 14 dégâts","type":"S","type_label":"Spécial","level":3,"prereq":"Karaté sous-marin","unlocks":["Sang acide"]},{"name":"Déluge","element":"Spécial","description":"Attaque tous les ennemis avec un pouvoir Eau de 10, et diminue leur initiative de 8","type":"A","type_label":"Attaque","level":3,"prereq":"Moignons liquides","unlocks":[],"sphere_group":"sphere_3"},{"name":"Peau de serpent","element":"Spécial","description":"Augmente les chances d'esquive de 10%. Réduit la vitesse des attaques Eau de 15%.","type":"P","type_label":"Permanent","level":"Quetzu","prereq":"Écailles luminescentes","unlocks":[]},{"name":"Rayon Kaar-Sher","element":"Eau","description":"Attaque tous les ennemis avec un pouvoir Eau de 7","type":"A","type_label":"Attaque","level":4,"prereq":"Pétrification","unlocks":[]},{"name":"Magasinier","element":"Eau","description":"Augmente la capacité maximale de l'inventaire du joueur de 50% (non cumulable)","type":"U","type_label":"Unique","level":4,"prereq":"Sapeur","unlocks":[]},{"name":"Entrainement sous-marin avancé","element":"Eau","description":"Augmente les PV max de 20","type":"P","type_label":"Permanent","level":4,"prereq":"Entrainement sous-marin","unlocks":["Maître nageur"]},{"name":"Maître pêcheur","element":"Eau","description":"Permet au Dinoz de pêcher des poissons rares et exceptionnels à certains endroits","type":"C","type_label":"Collecte","level":4,"prereq":"Pêcheur confirmé","unlocks":["Baleine blanche"]},{"name":"Cuisinier","element":"Eau","description":"Augmente le gain de PV des objets de 10% pour tous les Dinoz (non cumulable)","type":"U","type_label":"Unique","level":4,"prereq":"Sumo","unlocks":[]},{"name":"Sang acide","element":"Eau","description":"Les ennemis attaquant le Dinoz en mêlée ont 50% de chance de subir des dégâts relatifs à l'élément Eau du Dinoz (soumis à équilibrage)","type":"S","type_label":"Spécial","level":4,"prereq":"Griffes empoisonnées","unlocks":["Léviathan"]},{"name":"Bulle","element":"Eau","description":"Enveloppe le Dinoz dans une bulle réduisant les dégâts des sorts élémentaux de type autre que le Bois. L'efficacité est basée sur la proportion des éléments Eau et Air devant les autres éléments avec un minimum de 30%.","type":"P","type_label":"Permanent","level":4,"prereq":"Sapeur","unlocks":[],"inactive":true},{"name":"Increvable","element":"Bois","description":"Augmente toutes les défenses de 2","type":"P","type_label":"Permanent","level":4,"prereq":"Clone aqueux","unlocks":[],"inactive":true},{"name":"Ondine","element":"Spécial","description":"Attaque un ennemi avec un pouvoir Eau de 30","type":"I","type_label":"Invocation","level":"Sirain","prereq":"Vengeance","unlocks":[]},{"name":"Maître nageur","element":"Eau","description":"Augmente l'élément Eau de 5","type":"S","type_label":"Spécial","level":5,"prereq":"Entrainement sous-marin avancé","unlocks":[]},{"name":"Léviathan","element":"Spécial","description":"Attaque tous les ennemis avec une invocation d'Eau 20","type":"I","type_label":"Invocation","level":"Mahamuti","prereq":"Sang acide","unlocks":[]},{"name":"Intelligence","element":"Foudre","description":"Augmente l'XP gagnée de 5%","type":"S","type_label":"Spécial","level":1,"prereq":null,"unlocks":["Paratonnerre","Premiers Soins"]},{"name":"Focus","element":"Foudre","description":"Augmente la puissance du prochain assaut d'un bonus de Foudre 1","type":"E","type_label":"Évènement","level":1,"prereq":null,"unlocks":["Concentration","Régénérescence"]},{"name":"Célérité","element":"Foudre","description":"Augmente la vitesse du Dinoz de 15%","type":"P","type_label":"Permanent","level":1,"prereq":null,"unlocks":["Attaque éclair","Coup double"]},{"name":"Reflex","element":"Spécial","description":"Augmente l'initiative de 5","type":"P","type_label":"Permanent","level":1,"prereq":null,"unlocks":["Éclair sinueux"],"sphere_group":"sphere_4"},{"name":"Concentration","element":"Foudre","description":"Les assauts ciblent toujours le même ennemi","type":"S","type_label":"Spécial","level":2,"prereq":"Focus","unlocks":["Bouddha","Voie de Kaos","Voie de Gaïa"]},{"name":"Attaque éclair","element":"Foudre","description":"Augmente la vitesse des attaques Foudre de 40%","type":"P","type_label":"Permanent","level":2,"prereq":"Célérité","unlocks":["Embûche"]},{"name":"Paratonnerre","element":"Foudre","description":"Permet au Dinoz d'absorber l'énergie de la Foudre à certains endroits","type":"C","type_label":"Collecte","level":2,"prereq":"Intelligence","unlocks":["Fission élémentaire","Crocs diamant"]},{"name":"Coup double","element":"Foudre","description":"Augmente les chances de multi-coups de 20%","type":"P","type_label":"Permanent","level":2,"prereq":"Célérité","unlocks":["Foudre","Plan de carrière","Danse foudroyante"]},{"name":"Régénérescence","element":"Foudre","description":"Augmente de 2 les PV récupérés par heure lors du repos","type":"S","type_label":"Spécial","level":2,"prereq":"Focus","unlocks":["Purée salvatrice","Aura hermétique"]},{"name":"Premiers Soins","element":"Foudre","description":"Permet au Dinoz de récupérer un point de vie à la fin du combat s'il a perdu de la vie","type":"S","type_label":"Spécial","level":2,"prereq":"Intelligence","unlocks":["Adrénaline","Médecine"]},{"name":"Éclair sinueux","element":"Spécial","description":"Frappe 3 ennemis avec un pouvoir Foudre de 10","type":"A","type_label":"Attaque","level":2,"prereq":"Reflex","unlocks":["Survie"],"sphere_group":"sphere_4"},{"name":"Foudre","element":"Foudre","description":"Attaque un ennemi avec un pouvoir Foudre de 10","type":"A","type_label":"Attaque","level":3,"prereq":"Coup double","unlocks":["Électrolyse","Raijin","Quetzacoatl"]},{"name":"Fission élémentaire","element":"Foudre","description":"Permet au Dinoz d'absorber tous types d'énergie élémentaire à certains endroits","type":"C","type_label":"Collecte","level":3,"prereq":"Paratonnerre","unlocks":["Marchand","Golem"]},{"name":"Voie de Kaos","element":"Foudre","description":"Augmente la puissance des assauts Feu et Foudre de 6","type":"P","type_label":"Permanent","level":3,"prereq":"Concentration","unlocks":["Sprint","Crépuscule flamboyant"]},{"name":"Plan de carrière","element":"Foudre","description":"Permet au Dinoz de retirer au sort l'élément à chaque changement de niveau. Limité à une fois par niveau.","type":"S","type_label":"Spécial","level":3,"prereq":"Coup double","unlocks":["Réincarnation"]},{"name":"Adrénaline","element":"Foudre","description":"Augmente la vitesse des attaques Foudre de 50%","type":"P","type_label":"Permanent","level":3,"prereq":"Premiers Soins","unlocks":["Surcharge","Baleine blanche"]},{"name":"Voie de Gaïa","element":"Foudre","description":"Augmente les défenses Bois et Foudre de 3","type":"P","type_label":"Permanent","level":3,"prereq":"Concentration","unlocks":["Choc","Aube feuillue"]},{"name":"Médecine","element":"Foudre","description":"Permet de récupérer jusqu'à 3 PV à la fin d'un combat s'il a perdu de la vie.","type":"S","type_label":"Spécial","level":3,"prereq":"Premiers Soins","unlocks":["Brancardier"]},{"name":"Danse foudroyante","element":"Foudre","description":"Attaque 5 fois avec un pouvoir Foudre de 3","type":"A","type_label":"Attaque","level":3,"prereq":"Coup double","unlocks":["Roi des singes","Fujin"]},{"name":"Embûche","element":"Foudre","description":"Augmente l'initiative de 7","type":"P","type_label":"Permanent","level":3,"prereq":"Attaque éclair","unlocks":[]},{"name":"Purée salvatrice","element":"Foudre","description":"Annule tous les effets négatifs du groupe","type":"E","type_label":"Évènement","level":3,"prereq":"Régénérescence","unlocks":["Vulcain","Bénédiction"]},{"name":"Aura hermétique","element":"Foudre","description":"Le Dinoz se donne le statut Bouclier pour une durée longue","type":"E","type_label":"Évènement","level":3,"prereq":"Régénérescence","unlocks":[]},{"name":"Crocs diamant","element":"Foudre","description":"Augmente la puissance de tous les assauts de 2","type":"P","type_label":"Permanent","level":3,"prereq":"Paratonnerre","unlocks":[]},{"name":"Survie","element":"Spécial","description":"En cas de mort, le Dinoz est réanimé une fois avec 12 PV","type":"S","type_label":"Spécial","level":3,"prereq":"Éclair sinueux","unlocks":[],"sphere_group":"sphere_4"},{"name":"Aube feuillue","element":"Foudre","description":"Régénère les PV de tous les Dinoz du groupe jusqu'à Foudre 2 + Bois 2","type":"A","type_label":"Attaque","level":4,"prereq":"Voie de Gaïa","unlocks":["Archange génésif"]},{"name":"Brancardier","element":"Foudre","description":"Permet à un autre Dinoz du groupe de récupérer jusqu'à 5 PV à la fin d'un combat s'il a perdu de la vie.","type":"S","type_label":"Spécial","level":4,"prereq":"Médecine","unlocks":[]},{"name":"Bénédiction","element":"Foudre","description":"Donne le statut Béni à tous les Dinoz du groupe pour une durée moyenne.","type":"E","type_label":"Évènement","level":4,"prereq":"Purée salvatrice","unlocks":["Prêtre"]},{"name":"Crépuscule flamboyant","element":"Foudre","description":"Attaque tous les ennemis avec un pouvoir Feu 6 + Foudre 6","type":"A","type_label":"Attaque","level":4,"prereq":"Voie de Kaos","unlocks":["Archange corrosif"]},{"name":"Marchand","element":"Foudre","description":"Diminue tous les prix de la boutique de Dinoland de 10% (non cumulable)","type":"U","type_label":"Unique","level":4,"prereq":"Fission élémentaire","unlocks":[]},{"name":"Réincarnation","element":"Foudre","description":"Permet au Dinoz de se réincarner une fois à partir du niveau 40 en mourant. Le Dinoz recommencera niveau 1, sans statut, compétence et missions mais recevra 5 points d'éléments supplémentaires répartis aléatoirement suivant ses affinités élémentaires.","type":"S","type_label":"Spécial","level":4,"prereq":"Plan de carrière","unlocks":[]},{"name":"Surcharge","element":"Foudre","description":"Augmente les chances de multi-coups de 15%","type":"P","type_label":"Permanent","level":4,"prereq":"Élasticité","unlocks":[],"inactive":true},{"name":"Électrolyse","element":"Eau","description":"Augmente la vitesse de tous les Dinoz du groupe de 5%","type":"P","type_label":"Permanent","level":4,"prereq":"Foudre","unlocks":[],"inactive":true},{"name":"Golem","element":"Spécial","description":"Augmente la défense des alliés contre la Foudre de 20","type":"I","type_label":"Invocation","level":"Rocky","prereq":"Fission élémentaire","unlocks":[]},{"name":"Raijin","element":"Spécial","description":"Attaque tous les ennemis avec une invocation de Foudre 20","type":"I","type_label":"Invocation","level":"Planaille","prereq":"Foudre","unlocks":[]},{"name":"Quetzacoatl","element":"Spécial","description":"Attaque tous les ennemis avec un pouvoir Foudre de 40","type":"I","type_label":"Invocation","level":"Quetzu","prereq":"Foudre","unlocks":[]},{"name":"Roi des singes","element":"Spécial","description":"Les alliés gagnent 20% de chance d'esquive","type":"I","type_label":"Invocation","level":"Toufufu","prereq":"Charisme","unlocks":[]},{"name":"Archange corrosif","element":"Foudre","description":"Augmente l'élément Feu de 2 et l'élément Foudre de 1","type":"P","type_label":"Permanent","level":5,"prereq":"Crépuscule flamboyant","unlocks":["Hercolubus"]},{"name":"Archange génésif","element":"Foudre","description":"Augmente l'élément Bois de 2 et l'élément Foudre de 1","type":"P","type_label":"Permanent","level":5,"prereq":"Aube feuillue","unlocks":[]},{"name":"Prêtre","element":"Foudre","description":"Augmente de 1 les PV récupérés par heure lors du repos pour tous les Dinoz (non cumulable)","type":"U","type_label":"Unique","level":5,"prereq":"Bénédiction","unlocks":[]},{"name":"Agilité","element":"Air","description":"Augmente la puissance des assauts Air de 5","type":"P","type_label":"Permanent","level":1,"prereq":null,"unlocks":["Esquive","Saut"]},{"name":"Stratégie","element":"Air","description":"Adopte la meilleure stratégie d'attaque en fonction des défenses ennemies","type":"S","type_label":"Spécial","level":1,"prereq":null,"unlocks":["Analyse","Cueillette"]},{"name":"Mistral","element":"Air","description":"Attaque tous les ennemis avec un pouvoir Air de 3","type":"A","type_label":"Attaque","level":1,"prereq":null,"unlocks":["Tai-Chi","Tornade"]},{"name":"Aiguillon","element":"Spécial","description":"Attaque un ennemi avec un pouvoir Air de 3","type":"E","type_label":"Évènement","level":1,"prereq":null,"unlocks":["Aura puante"],"sphere_group":"sphere_5"},{"name":"Envol","element":"Spécial","description":"Le Dinoz effectue un assaut puis s'envole. Réservé aux Dinoz volants.","type":"A","type_label":"Attaque","level":"Ptéroz","prereq":null,"unlocks":[]},{"name":"Esquive","element":"Air","description":"Augmente les chances d'esquive de 10%","type":"P","type_label":"Permanent","level":2,"prereq":"Agilité","unlocks":["Disque vacuum","Élasticité"]},{"name":"Saut","element":"Air","description":"Permet aux assauts de toucher les ennemis volants","type":"P","type_label":"Permanent","level":2,"prereq":"Agilité","unlocks":["Attaque plongeante","Furtivité"]},{"name":"Analyse","element":"Air","description":"Choisit la meilleure cible pour chaque attaque","type":"S","type_label":"Spécial","level":2,"prereq":"Stratégie","unlocks":["Spécialiste","Talon d'Achille"]},{"name":"Cueillette","element":"Air","description":"Permet au Dinoz de collecter des plantes à certains endroits","type":"C","type_label":"Collecte","level":2,"prereq":"Stratégie","unlocks":["Nuage toxique","Oeil de Lynx","Yggdrasil"]},{"name":"Tai-Chi","element":"Air","description":"Augmente la puissance des assauts Air de 15. Diminue la vitesse des attaques Air de 20%","type":"P","type_label":"Permanent","level":2,"prereq":"Mistral","unlocks":["Éveil","Paume éjectable"]},{"name":"Tornade","element":"Air","description":"Attaque tous les ennemis avec un pouvoir Air de 10 et fait tomber les ennemis volants au sol","type":"A","type_label":"Attaque","level":2,"prereq":"Mistral","unlocks":["Léviathan","Vent vif","Forme vaporeuse"]},{"name":"Aura puante","element":"Spécial","description":"Empoisonne les assaillants en mêlée pour une durée moyenne, le poison inflige 10 dégâts","type":"S","type_label":"Spécial","level":2,"prereq":"Aiguillon","unlocks":["Hypnose"],"sphere_group":"sphere_5"},{"name":"Disque vacuum","element":"Air","description":"Attaque un ennemi avec un pouvoir Air de 12","type":"A","type_label":"Attaque","level":3,"prereq":"Esquive","unlocks":["Trou noir","Fujin"]},{"name":"Élasticité","element":"Air","description":"Augmente la puissance des assauts Air de 10 et augmente la défense Air de 3","type":"P","type_label":"Permanent","level":3,"prereq":"Esquive","unlocks":["Surcharge","Raijin"]},{"name":"Attaque plongeante","element":"Air","description":"Attaque avec un assaut possédant un bonus Air de 2","type":"A","type_label":"Attaque","level":3,"prereq":"Saut","unlocks":["Maître lévitateur"]},{"name":"Furtivité","element":"Air","description":"Augmente de 2 les défenses Air, Eau et Foudre","type":"P","type_label":"Permanent","level":3,"prereq":"Saut","unlocks":[]},{"name":"Spécialiste","element":"Air","description":"Retire l'élément le plus faible du cycle élémentaire du Dinoz","type":"S","type_label":"Spécial","level":3,"prereq":"Analyse","unlocks":[]},{"name":"Talon d'Achille","element":"Air","description":"Augmente la puissance de tous les assauts de 2","type":"P","type_label":"Permanent","level":3,"prereq":"Analyse","unlocks":["Vendetta"]},{"name":"Nuage toxique","element":"Air","description":"Empoisonne tous les ennemis pour une durée moyenne, les dégâts par tour sont strictement égaux à l'élément Air du lanceur","type":"A","type_label":"Attaque","level":3,"prereq":"Cueillette","unlocks":["Haleine fétide"]},{"name":"Oeil de Lynx","element":"Air","description":"Permet au Dinoz de trouver des plantes exotiques à certains endroits","type":"C","type_label":"Collecte","level":3,"prereq":"Cueillette","unlocks":[]},{"name":"Éveil","element":"Air","description":"Diminue la vitesse des attaques Air de 20%","type":"P","type_label":"Permanent","level":3,"prereq":"Tai-Chi","unlocks":["Bouddha","Méditation solitaire","Professeur","Totem ancestral aéroporté"]},{"name":"Paume éjectable","element":"Air","description":"Attaque avec un assaut de puissance doublée, puis le Dinoz perd 15 en initiative","type":"A","type_label":"Attaque","level":3,"prereq":"Tai-Chi","unlocks":["Secousse"]},{"name":"Vent vif","element":"Air","description":"Donne le statut accéléré pour une courte durée (Augmente la vitesse de 33%)","type":"E","type_label":"Évènement","level":3,"prereq":"Tornade","unlocks":["Loup-Garou","Souffle de vie","Reine de la ruche"]},{"name":"Forme vaporeuse","element":"Air","description":"Le Dinoz a 6% de chance de devenir intangible pour une durée courte juste avant de subir une attaque","type":"S","type_label":"Spécial","level":3,"prereq":"Tornade","unlocks":["Bulle","Hercolubus"]},{"name":"Hypnose","element":"Spécial","description":"Un des ennemis est placé sous hypnose et vient se battre à vos côtés pendant 4 cycles","type":"A","type_label":"Attaque","level":3,"prereq":"Aura puante","unlocks":[],"sphere_group":"sphere_5"},{"name":"Secousse","element":"Bois","description":"Frappe le sol avec un pouvoir Bois 4 + Air 4 sur tous les ennemis","type":"A","type_label":"Attaque","level":3,"prereq":"Paume éjectable","unlocks":[],"inactive":true},{"name":"Trou noir","element":"Air","description":"Envoie un ennemi dans une dimension parallèle. Note : n'affecte pas les boss et non utilisable dans certains combats compétitifs (Dojo).","type":"A","type_label":"Attaque","level":4,"prereq":"Disque vacuum","unlocks":[]},{"name":"Maître lévitateur","element":"Air","description":"Permet à tous les Dinoz du groupe d'attaquer les ennemis volants","type":"S","type_label":"Spécial","level":4,"prereq":"Attaque plongeante","unlocks":[]},{"name":"Haleine fétide","element":"Air","description":"Empoisonne les ennemis touchés par un assaut pour une longue durée, les dégâts par tour sont strictement égaux à l'élément Air du lanceur","type":"S","type_label":"Spécial","level":4,"prereq":"Nuage toxique","unlocks":["Djinn","Hadès"]},{"name":"Méditation solitaire","element":"Air","description":"Augmente la défense Air de 3, diminue la vitesse des attaques Air de 50%","type":"P","type_label":"Permanent","level":4,"prereq":"Éveil","unlocks":["Méditation transcendantale"]},{"name":"Professeur","element":"Air","description":"Augmente l'expérience gagnée par tous les Dinoz de 5% (non cumulable)","type":"U","type_label":"Unique","level":4,"prereq":"Éveil","unlocks":[]},{"name":"Souffle de vie","element":"Air","description":"Le Dinoz est immunisé au poison et aux malédictions","type":"S","type_label":"Spécial","level":4,"prereq":"Vent vif","unlocks":[]},{"name":"Totem ancestral aéroporté","element":"Spécial","description":"Attaque un ennemi avec une invocation Air 30","type":"I","type_label":"Invocation","level":"Kabuki","prereq":"Combustion","unlocks":[]},{"name":"Fujin","element":"Spécial","description":"Double la vitesse des Dinoz de l'équipe","type":"I","type_label":"Invocation","level":"Nuagoz","prereq":"Danse foudroyante","unlocks":[]},{"name":"Méditation transcendantale","element":"Air","description":"Augmente la défense Air de 6, diminue la vitesse des attaques Air de 50%","type":"P","type_label":"Permanent","level":5,"prereq":"Méditation solitaire","unlocks":["Forme éthérale"]},{"name":"Djinn","element":"Spécial","description":"Attaque tous les ennemis avec une invocation d'Air 20","type":"I","type_label":"Invocation","level":"Ptéroz","prereq":"Souffle ardent","unlocks":[]},{"name":"Hadès","element":"Spécial","description":"Empoisonne et ralentit tous les adversaires","type":"I","type_label":"Invocation","level":"Santaz","prereq":"Haleine fétide","unlocks":[]},{"name":"Forme éthérale","element":"Air","description":"Le Dinoz apparaît avec le statut Intangible pour une durée infinie","type":"S","type_label":"Spécial","level":6,"prereq":"Méditation transcendantale","unlocks":[]},{"name":"Compétence double","element":"Spécial","description":"Permet au Dinoz d'apprendre les compétences doubles","type":"S","type_label":"Spécial","level":1,"prereq":null,"unlocks":["Sprint","Vendetta","Armure de basalte","Maître élémentaire","Choc","Bulle","Increvable","Surcharge","Électrolyse","Secousse"],"inactive":true},{"name":"Invocateur","element":"Spécial","description":"Permet au Dinoz d'apprendre sa compétence d'invocation","type":"S","type_label":"Spécial","level":1,"prereq":null,"unlocks":["Bouddha","Salamandre","Vulcain","Armure d'Ifrit","Bénédiction des fées","Loup-Garou","Ondine","Léviathan","Golem","Raijin","Quetzacoatl","Roi des singes","Totem ancestral aéroporté","Fujin","Djinn","Hadès","Hercolubus","Reine de la ruche","Big Mama","Yggdrasil","Baleine blanche"]},{"name":"Frénésie collective","element":"Spécial","description":"Augmente la vitesse de tous les Dinoz du groupe de 50%","type":"E","type_label":"Évènement","level":1,"prereq":null,"unlocks":[]},{"name":"Coque","element":"Spécial","description":"Augmente l'armure de 5%","type":"P","type_label":"Permanent","level":"Winks","prereq":null,"unlocks":[]},{"name":"Charge cornue","element":"Spécial","description":"Augmente la puissance du premier assaut de 20%","type":"P","type_label":"Permanent","level":"Pigmou","prereq":null,"unlocks":[]},{"name":"Rock","element":"Spécial","description":"À chaque assaut des ennemis, le Dinoz a 50% de chance de devenir leur cible.","type":"S","type_label":"Spécial","level":"Rocky","prereq":null,"unlocks":[]},{"name":"Piétinement","element":"Spécial","description":"Augmente la perforation de 5%","type":"S","type_label":"Spécial","level":"Santaz","prereq":null,"unlocks":[]},{"name":"Cuirasse","element":"Spécial","description":"Réduit les dégâts subis lors d'un assaut adverse","type":"S","type_label":"Spécial","level":"Feross","prereq":null,"unlocks":[]},{"name":"Insaisissable","element":"Spécial","description":"Augmente les chances d'esquive de 10%","type":"P","type_label":"Permanent","level":"Kabuki","prereq":null,"unlocks":[]},{"name":"Déplacement instantané","element":"Spécial","description":"Augmente les chances d'esquiver les compétences offensives de 15%","type":"S","type_label":"Spécial","level":"Toufufu","prereq":null,"unlocks":[]},{"name":"Napomagicien","element":"Spécial","description":"Permet d'équiper un objet magique supplémentaire","type":"S","type_label":"Spécial","level":"Soufflet","prereq":null,"unlocks":[]},{"name":"Gros costaud","element":"Spécial","description":"Augmente la puissance de tous les assauts de 5","type":"P","type_label":"Permanent","level":1,"prereq":null,"unlocks":[]},{"name":"Origine Caushemeshenne","element":"Spécial","description":"Augmente la puissance de tous les assauts de 30 si le Dinoz se trouve à Caushemesh","type":"P","type_label":"Permanent","level":1,"prereq":null,"unlocks":[]},{"name":"Écrasement","element":"Spécial","description":"Propulse une onde de choc d'un pouvoir 5 sur tous les adversaires environnants basée sur le plus fort élément du Dinoz","type":"A","type_label":"Attaque","level":"Mahamuti","prereq":null,"unlocks":[]},{"name":"Force de Lumière","element":"Spécial","description":"Augmente la puissance de tous les assauts de 30 si le Dinoz se trouve dans le Monde Sombre","type":"P","type_label":"Permanent","level":1,"prereq":null,"unlocks":[]},{"name":"Charge Pigmou","element":"Spécial","description":"Attaque un ennemi avec un pouvoir de Feu 5 + Bois 3","type":"A","type_label":"Attaque","level":1,"prereq":null,"unlocks":[]},{"name":"Force des ténèbres","element":"Spécial","description":"Augmente l’endurance et la récupération du Dinoz de 25%","type":"P","type_label":"Permanent","level":1,"prereq":null,"unlocks":[]},{"name":"Bigmagnon","element":"Spécial","description":"Le Dinoz charge son adversaire et l'étourdit pendant plusieurs tours","type":"A","type_label":"Attaque","level":"Triceragnon","prereq":null,"unlocks":[]},{"name":"Dur à cuire","element":"Spécial","description":"Augmente toutes les défenses de 6","type":"P","type_label":"Permanent","level":1,"prereq":null,"unlocks":[]},{"name":"Hercolubus","element":"Spécial","description":"Une puissante attaque sur tous les ennemis (environ 50 de dégâts)","type":"I","type_label":"Invocation","level":"Smog","prereq":"Archange corrosif","unlocks":[]},{"name":"Reine de la ruche","element":"Spécial","description":"Vide l'énergie de tous les dinozs adverses","type":"I","type_label":"Invocation","level":"Soufflet","prereq":"Printemps précoce","unlocks":[]},{"name":"Big Mama","element":"Spécial","description":" Vide l’énergie des Dinoz adverses et leur inflige 20 points de dégâts","type":"I","type_label":"Invocation","level":"Triceragnon","prereq":"Réceptacle rocheux","unlocks":[]},{"name":"Yggdrasil","element":"Spécial","description":"Augmente la défense des alliés contre le Bois de 20","type":"I","type_label":"Invocation","level":"Wanwan","prereq":"Garde forestier","unlocks":[]},{"name":"Baleine blanche","element":"Spécial","description":"Augmente la défense des alliés contre l'Eau de 20","type":"I","type_label":"Invocation","level":"Winks","prereq":"Adrénaline","unlocks":[]},{"name":"Gros Dormeur","element":"Spécial","description":"Permet à votre Dinoz de récupérer une action supplémentaire chaque jour.","type":"S","type_label":"Spécial","level":1,"prereq":null,"unlocks":["Veilleuse"],"sphere_group":"sphere_6"},{"name":"Veilleuse","element":"Spécial","description":"Permet à tous les Dinoz suivant votre Dinoz de récupérer également une action supplémentaire chaque jour.","type":"S","type_label":"Spécial","level":2,"prereq":"Gros Dormeur","unlocks":["Matelasseur"],"sphere_group":"sphere_6"},{"name":"Matelasseur","element":"Spécial","description":"Tous vos Dinoz récupèrent une action supplémentaire chaque jour (non cumulable).","type":"U","type_label":"Unique","level":3,"prereq":"Veilleuse","unlocks":[],"sphere_group":"sphere_6"}]};
+
+// ── Double skills ─────────────────────────────────────────────────────────────
+const CD_UNLOCKS = new Set(DATA.skills.find(s => s.name === 'Compétence double')?.unlocks || []);
+
+// ── Config ────────────────────────────────────────────────────────────────────
+const COLORS = {
+  'Feu':     '#e74c3c',
+  'Bois':    '#27ae60',
+  'Eau':     '#2980b9',
+  'Foudre':  '#b8860b',
+  'Air':     '#0e9e8e',
+  'Spécial': '#8e44ad',
+};
+const TYPE_BG = {
+  P: '#f39c12', E: '#3498db', A: '#e74c3c',
+  S: '#a855f7', C: '#2ecc71', U: '#e67e22', I: '#8b5cf6',
+};
+
+const NODE_W = 148;
+const NODE_H = 48;
+const H_GAP  = 22;
+const V_GAP  = 72;
+
+// ── Tracker ───────────────────────────────────────────────────────────────────
+const STORE_KEY = 'dinorpg_tracker';
+
+function loadStore() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || { dinozs: [], activeId: null }; }
+  catch { return { dinozs: [], activeId: null }; }
+}
+
+function saveStore(s) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch {}
+}
+
+function genId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+let store = loadStore();
+
+function getActive() {
+  return store.dinozs.find(d => d.id === store.activeId) || null;
+}
+
+function refreshSelect() {
+  const sel = document.getElementById('dinoz-select');
+  sel.innerHTML = '<option value="">— Aucun dinoz —</option>';
+  [...store.dinozs].sort((a, b) => a.name.localeCompare(b.name, 'fr')).forEach(d => {
+    const o = document.createElement('option');
+    o.value = d.id;
+    o.textContent = d.name;
+    sel.appendChild(o);
+  });
+  sel.value = store.activeId || '';
+  const active = getActive();
+  document.getElementById('btn-rename').disabled = !active;
+  document.getElementById('btn-delete').disabled = !active;
+  updateDeblocageBtn();
+  refreshStats();
+}
+
+function refreshStats() {
+  const active = getActive();
+  const el = document.getElementById('dinoz-stats');
+  if (!active) { el.innerHTML = ''; return; }
+  el.innerHTML = `<strong>${active.learned.length}</strong> / ${DATA.skills.length} compétences apprises`;
+}
+
+function refreshNodeStyles() {
+  const active = getActive();
+  const learnedSet = active ? new Set(active.learned) : new Set();
+  document.querySelectorAll('.snode').forEach(node => {
+    node.classList.remove('learned', 'available', 'locked');
+    if (!active) return;
+    const name = node.dataset.name;
+    const skill = DATA.skills.find(s => s.name === name);
+    if (skill?.inactive) return;
+    if (learnedSet.has(name)) {
+      node.classList.add('learned');
+    } else {
+      const prereqOk = !skill?.prereq || learnedSet.has(skill.prereq);
+      node.classList.add(prereqOk ? 'available' : 'locked');
+    }
+  });
+  refreshStats();
+}
+
+function collectDescendants(name, learnedSet) {
+  const result = [];
+  const queue = [name];
+  while (queue.length) {
+    const cur = queue.shift();
+    DATA.skills
+      .filter(s => s.prereq === cur && learnedSet.has(s.name))
+      .forEach(s => { result.push(s.name); queue.push(s.name); });
+  }
+  return result;
+}
+
+function toggleSkill(name) {
+  const active = getActive();
+  if (!active) return;
+  const skill = DATA.skills.find(s => s.name === name);
+  if (skill?.inactive) return;
+  clearUndo();
+  if (active.learned.includes(name)) {
+    const learnedSet = new Set(active.learned);
+    const toRemove = new Set([name, ...collectDescendants(name, learnedSet)]);
+    active.learned = active.learned.filter(n => !toRemove.has(n));
+  } else {
+    const skill = DATA.skills.find(s => s.name === name);
+    if (skill?.prereq && !active.learned.includes(skill.prereq)) return;
+    active.learned.push(name);
+  }
+  saveStore(store);
+  refreshNodeStyles();
+}
+
+// ── Tree build ────────────────────────────────────────────────────────────────
+function buildTree(element) {
+  const byName = {};
+  DATA.skills
+    .filter(s => s.element === element)
+    .forEach(s => (byName[s.name] = { ...s, _children: [] }));
+
+  // Inject cross-element double skills unlocked by a skill of this element
+  DATA.skills
+    .filter(s => s.inactive && CD_UNLOCKS.has(s.name) && s.element !== element)
+    .forEach(ds => {
+      const unlocker = DATA.skills.find(sk => sk.element === element && sk.unlocks && sk.unlocks.includes(ds.name));
+      if (unlocker && byName[unlocker.name] && !byName[ds.name]) {
+        byName[ds.name] = { ...ds, _children: [], _crossElementParent: unlocker.name };
+      }
+    });
+
+  const roots = [];
+  Object.values(byName).forEach(n => {
+    if (n._crossElementParent) {
+      byName[n._crossElementParent]._children.push(n);
+    } else if (n.prereq && byName[n.prereq]) {
+      byName[n.prereq]._children.push(n);
+    } else {
+      // Double skill with a cross-element prereq: attach under its in-element unlocker if one exists
+      if (n.inactive && CD_UNLOCKS.has(n.name)) {
+        const inEl = DATA.skills.find(sk => sk.element === element && sk.unlocks && sk.unlocks.includes(n.name) && byName[sk.name]);
+        if (inEl) { byName[inEl.name]._children.push(n); return; }
+      }
+      roots.push(n);
+    }
+  });
+
+  function sortTree(n) {
+    n._children.sort((a, b) => {
+      const al = typeof a.level === 'number' ? a.level : 99;
+      const bl = typeof b.level === 'number' ? b.level : 99;
+      return al - bl || a.name.localeCompare(b.name);
+    });
+    n._children.forEach(sortTree);
+  }
+  roots.sort((a, b) => {
+    const al = typeof a.level === 'number' ? a.level : 99;
+    const bl = typeof b.level === 'number' ? b.level : 99;
+    return al - bl || a.name.localeCompare(b.name);
+  });
+  roots.forEach(sortTree);
+  return roots;
+}
+
+function calcWidth(node) {
+  if (node._children.length === 0) { node._leafW = 1; return; }
+  node._children.forEach(calcWidth);
+  node._leafW = node._children.reduce((s, c) => s + c._leafW, 0);
+}
+
+function assignX(node, leafBase) {
+  if (node._children.length === 0) {
+    node._x = (leafBase + 0.5) * (NODE_W + H_GAP);
+    return;
+  }
+  let off = leafBase;
+  node._children.forEach(c => {
+    assignX(c, off);
+    off += c._leafW;
+  });
+  const first = node._children[0];
+  const last  = node._children[node._children.length - 1];
+  node._x = (first._x + last._x) / 2;
+}
+
+function layoutForest(roots) {
+  let offset = 0;
+  roots.forEach(r => {
+    calcWidth(r);
+    assignX(r, offset);
+    offset += r._leafW;
+  });
+  const all = [];
+  function collect(n, depth) {
+    n._depth = depth;
+    all.push(n);
+    n._children.forEach(c => collect(c, depth + 1));
+  }
+  roots.forEach(r => collect(r, 0));
+  return all;
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function renderTree(element) {
+  const roots = buildTree(element);
+  if (!roots.length) return document.createElement('div');
+
+  const nodes  = layoutForest(roots);
+  const color  = COLORS[element] || '#888';
+  const nodeY  = n => n._depth * (NODE_H + V_GAP) + 12;
+  const maxD   = Math.max(...nodes.map(n => n._depth));
+  const maxX   = Math.max(...nodes.map(n => n._x));
+  const totalW = maxX + NODE_W / 2 + 20;
+  const totalH = (maxD + 1) * (NODE_H + V_GAP) + 12;
+
+  const wrap = document.createElement('div');
+  wrap.className = 'tree-canvas';
+  wrap.style.width  = totalW + 'px';
+  wrap.style.height = totalH + 'px';
+
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.classList.add('tree-svg');
+  svg.setAttribute('width',  totalW);
+  svg.setAttribute('height', totalH);
+
+  nodes.forEach(n => n._children.forEach(c => {
+    const x1 = n._x, y1 = nodeY(n) + NODE_H;
+    const x2 = c._x, y2 = nodeY(c);
+    const my = (y1 + y2) / 2;
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', `M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}`);
+    p.setAttribute('stroke', color);
+    p.setAttribute('stroke-width', '1.5');
+    p.setAttribute('fill', 'none');
+    p.setAttribute('opacity', '0.35');
+    svg.appendChild(p);
+  }));
+  wrap.appendChild(svg);
+
+  nodes.forEach(n => {
+    const el = document.createElement('div');
+    el.className = 'snode' + (n.inactive ? ' inactive' : '');
+    el.dataset.name   = n.name;
+    el.style.left        = (n._x - NODE_W / 2) + 'px';
+    el.style.top         = nodeY(n) + 'px';
+    el.style.width       = NODE_W + 'px';
+    el.style.borderColor = color;
+    el.style.color       = color;
+
+    const levelStr = typeof n.level === 'number' ? `Niv.${n.level}` : n.level;
+    el.innerHTML = `
+      <div class="n-name">${n.name}</div>
+      <div class="n-meta">
+        <span class="n-type" style="background:${TYPE_BG[n.type] || '#888'}">${n.type}</span>
+        <span class="n-level">${levelStr}</span>
+      </div>`;
+
+    el.addEventListener('mouseenter', e => showTip(n, e));
+    el.addEventListener('mousemove',  e => moveTip(e));
+    el.addEventListener('mouseleave', hideTip);
+    el.addEventListener('click', () => {
+      if (n.inactive && CD_UNLOCKS.has(n.name)) navigateToDouble(n);
+      else toggleSkill(n.name);
+    });
+    wrap.appendChild(el);
+  });
+
+  return wrap;
+}
+
+// ── Tooltip ───────────────────────────────────────────────────────────────────
+const tip = document.getElementById('tooltip');
+
+function showTip(s, e) {
+  const color = COLORS[s.element] || '#888';
+
+  document.getElementById('tt-name').textContent  = s.name;
+  document.getElementById('tt-name').style.color  = color;
+
+  const badge = document.getElementById('tt-badge');
+  badge.textContent      = s.type;
+  badge.style.background = TYPE_BG[s.type] || '#888';
+
+  document.getElementById('tt-desc').textContent = s.description;
+
+  const noteEl = document.getElementById('tt-note');
+  const noteText = s.inactive ? '⊘ Non disponible actuellement (PNJ Mmex désactivé)' : (s.note || '');
+  noteEl.style.display = noteText ? 'block' : 'none';
+  noteEl.textContent   = noteText;
+
+  const lvlStr = typeof s.level === 'number' ? `Niveau ${s.level}` : s.level;
+  document.getElementById('tt-element').textContent   = '🔹 ' + s.element;
+  document.getElementById('tt-level').textContent     = '📊 ' + lvlStr;
+  document.getElementById('tt-type-full').textContent = '⚡ ' + s.type_label;
+
+  const pre = document.getElementById('tt-prereq');
+  const unlockers = DATA.skills.filter(sk => sk.unlocks && sk.unlocks.includes(s.name));
+  const isDoubleSkill = unlockers.some(sk => sk.name === 'Compétence double');
+  if (isDoubleSkill) {
+    const others = unlockers.filter(sk => sk.name !== 'Compétence double' && sk.name !== s.prereq);
+    const other = others[0] || DATA.skills.find(sk => sk.name === s.prereq);
+    pre.style.display = 'block';
+    pre.textContent = 'Compétence double débloquée avec ' + (other ? other.name + ' (' + other.element + ')' : '—');
+  } else if (unlockers.length) {
+    pre.style.display = 'block';
+    pre.textContent = 'Débloquée par : ' + unlockers.map(sk => sk.name).join(', ');
+  } else {
+    pre.style.display = 'none';
+  }
+
+  const unl = document.getElementById('tt-unlocks');
+  if (s.unlocks && s.unlocks.length) {
+    unl.style.display = 'block';
+    unl.textContent   = 'Débloque : ' + s.unlocks.join(', ');
+  } else {
+    unl.style.display = 'none';
+  }
+
+  const learnedEl = document.getElementById('tt-learned');
+  const active = getActive();
+  if (active) {
+    learnedEl.style.display = 'block';
+    if (active.learned.includes(s.name)) {
+      learnedEl.style.color = '#2ecc71';
+      learnedEl.textContent = '✓ Apprise — clic pour retirer';
+    } else {
+      const prereqOk = !s.prereq || active.learned.includes(s.prereq);
+      if (prereqOk) {
+        learnedEl.style.color = 'var(--dim)';
+        learnedEl.textContent = '○ Disponible — clic pour marquer apprise';
+      } else {
+        learnedEl.style.color = '#e74c3c';
+        learnedEl.textContent = '🔒 Verrouillée — prérequis : ' + s.prereq;
+      }
+    }
+  } else {
+    learnedEl.style.display = 'none';
+  }
+
+  tip.style.display = 'block';
+  moveTip(e);
+}
+
+function moveTip(e) {
+  const pad = 16;
+  let x = e.clientX + pad;
+  let y = e.clientY + pad;
+  if (x + tip.offsetWidth  > window.innerWidth  - 8) x = e.clientX - tip.offsetWidth  - pad;
+  if (y + tip.offsetHeight > window.innerHeight - 8) y = e.clientY - tip.offsetHeight - pad;
+  tip.style.left = x + 'px';
+  tip.style.top  = y + 'px';
+}
+
+function hideTip() { tip.style.display = 'none'; }
+
+// ── Double skill navigation ───────────────────────────────────────────────────
+function navigateToDouble(n) {
+  // Determine target element tab
+  let targetEl;
+  if (n._crossElementParent) {
+    // We're in a cross-element tab → go back to native element
+    targetEl = n.element;
+  } else {
+    // We're in native tab → find the cross-element unlocker (not CD, different element)
+    const crossUnlocker = DATA.skills.find(sk =>
+      sk.element !== n.element &&
+      sk.name !== 'Compétence double' &&
+      sk.unlocks && sk.unlocks.includes(n.name)
+    );
+    targetEl = crossUnlocker ? crossUnlocker.element : 'Spécial';
+  }
+  hideTip();
+  switchTab(targetEl);
+  requestAnimationFrame(() => {
+    const pane = document.getElementById('pane-' + targetEl);
+    const node = Array.from(pane.querySelectorAll('.snode')).find(el => el.dataset.name === n.name);
+    if (!node) return;
+    node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    node.classList.remove('pulse');
+    void node.offsetWidth; // force reflow to restart animation
+    node.classList.add('pulse');
+    setTimeout(() => node.classList.remove('pulse'), 9600);
+  });
+}
+
+// ── Tabs ──────────────────────────────────────────────────────────────────────
+const tabsEl   = document.getElementById('tabs');
+const panesEl  = document.getElementById('panes');
+const rendered = {};
+let currentElement = DATA.meta.elements[0];
+
+DATA.meta.elements.forEach((el, i) => {
+  const tab = document.createElement('div');
+  tab.className = 'tab' + (i === 0 ? ' active' : '');
+  tab.dataset.el = el;
+  tab.textContent = el;
+  tab.style.color = COLORS[el] || '#888';
+  tab.addEventListener('click', () => switchTab(el));
+  tabsEl.appendChild(tab);
+
+  const pane = document.createElement('div');
+  pane.className = 'tree-pane' + (i === 0 ? ' active' : '');
+  pane.id = 'pane-' + el;
+  panesEl.appendChild(pane);
+});
+
+let undoSnapshot = null;
+
+function clearUndo() {
+  undoSnapshot = null;
+  document.getElementById('btn-undo').disabled = true;
+}
+
+function armUndo(snapshot) {
+  undoSnapshot = snapshot;
+  document.getElementById('btn-undo').disabled = false;
+}
+
+function updateDeblocageBtn() {
+  document.getElementById('btn-deblocage').disabled = !getActive();
+}
+
+function switchTab(el) {
+  currentElement = el;
+  clearUndo();
+  document.querySelectorAll('.tab')      .forEach(t => t.classList.toggle('active', t.dataset.el === el));
+  document.querySelectorAll('.tree-pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + el));
+  if (!rendered[el]) {
+    document.getElementById('pane-' + el).appendChild(renderTree(el));
+    rendered[el] = true;
+    refreshNodeStyles();
+  }
+}
+
+// ── Dinoz Bar Handlers ────────────────────────────────────────────────────────
+document.getElementById('dinoz-select').addEventListener('change', e => {
+  store.activeId = e.target.value || null;
+  clearUndo();
+  saveStore(store);
+  refreshSelect();
+  refreshNodeStyles();
+});
+
+document.getElementById('btn-add').addEventListener('click', () => {
+  const name = prompt('Nom du dinoz :')?.trim();
+  if (!name) return;
+  const d = { id: genId(), name, learned: [] };
+  store.dinozs.push(d);
+  store.activeId = d.id;
+  saveStore(store);
+  refreshSelect();
+  refreshNodeStyles();
+});
+
+document.getElementById('btn-rename').addEventListener('click', () => {
+  const active = getActive();
+  if (!active) return;
+  const name = prompt('Nouveau nom :', active.name)?.trim();
+  if (!name || name === active.name) return;
+  active.name = name;
+  saveStore(store);
+  refreshSelect();
+});
+
+document.getElementById('btn-delete').addEventListener('click', () => {
+  const active = getActive();
+  if (!active) return;
+  if (!confirm(`Supprimer "${active.name}" et toute sa progression ?`)) return;
+  store.dinozs  = store.dinozs.filter(d => d.id !== active.id);
+  store.activeId = store.dinozs[0]?.id || null;
+  saveStore(store);
+  refreshSelect();
+  refreshNodeStyles();
+});
+
+document.getElementById('btn-export').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'dinorpg_progression.json';
+  a.click();
+});
+
+document.getElementById('btn-import').addEventListener('click', () => {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const imported = JSON.parse(ev.target.result);
+        if (!Array.isArray(imported.dinozs)) throw new Error();
+        store = imported;
+        saveStore(store);
+        refreshSelect();
+        refreshNodeStyles();
+      } catch { alert('Fichier invalide.'); }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+});
+
+document.getElementById('btn-deblocage').addEventListener('click', () => {
+  const active = getActive();
+  if (!active) return;
+  const learnedSet = new Set(active.learned);
+  const gained = DATA.skills
+    .filter(s => s.element === currentElement
+              && !learnedSet.has(s.name)
+              && (!s.prereq || learnedSet.has(s.prereq)));
+  if (!gained.length) return;
+  const snapshot = [...active.learned];
+  gained.forEach(s => active.learned.push(s.name));
+  saveStore(store);
+  refreshNodeStyles();
+  armUndo(snapshot);
+});
+
+document.getElementById('btn-undo').addEventListener('click', () => {
+  const active = getActive();
+  if (!active || !undoSnapshot) return;
+  active.learned = undoSnapshot;
+  saveStore(store);
+  clearUndo();
+  refreshNodeStyles();
+});
+
+refreshSelect();
+switchTab(DATA.meta.elements[0]);
+</script>
+</body>
+</html>
