@@ -135,7 +135,7 @@ def cmd_missions(session: requests.Session, args: argparse.Namespace) -> None:
 
 def main():
     parser = argparse.ArgumentParser(description="Fetch DinoRPG player data from the API")
-    parser.add_argument("--host", default="http://localhost:8081", help="API base URL")
+    parser.add_argument("--host", default="https://dinorpg.eternaltwin.org", help="API base URL")
     parser.add_argument(
         "--session", required=True,
         help="Valeur du cookie drpg-session (F12 → Stockage → Cookies dans Firefox)"
