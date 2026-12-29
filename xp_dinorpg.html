@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>DinoRPG — Rentabilité XP</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #f8fafc;
+  --bg2: #ffffff;
+  --bg3: #f1f5f9;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --muted: #64748b;
+  --accent: #16a34a;
+  --accent-dim: #dcfce7;
+  --warn: #d97706;
+  --warn-dim: #fef3c7;
+  --grid: rgba(0,0,0,0.06);
+  --pill-active-bg: #0f172a;
+  --pill-active-fg: #ffffff;
+  --pill-bg: #f1f5f9;
+  --pill-fg: #334155;
+  --pill-hover: #e2e8f0;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+  --shadow-md: 0 4px 12px rgba(0,0,0,.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f172a; --bg2: #1e293b; --bg3: #0f172a;
+    --border: #334155; --text: #e2e8f0; --muted: #94a3b8;
+    --accent: #4ade80; --accent-dim: #052e16;
+    --warn: #fbbf24; --warn-dim: #1c1400;
+    --grid: rgba(255,255,255,0.05);
+    --pill-active-bg: #e2e8f0; --pill-active-fg: #0f172a;
+    --pill-bg: #1e293b; --pill-fg: #cbd5e1; --pill-hover: #334155;
+    --shadow: 0 1px 3px rgba(0,0,0,.3); --shadow-md: 0 4px 12px rgba(0,0,0,.4);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f172a; --bg2: #1e293b; --bg3: #0f172a;
+  --border: #334155; --text: #e2e8f0; --muted: #94a3b8;
+  --accent: #4ade80; --accent-dim: #052e16;
+  --warn: #fbbf24; --warn-dim: #1c1400;
+  --grid: rgba(255,255,255,0.05);
+  --pill-active-bg: #e2e8f0; --pill-active-fg: #0f172a;
+  --pill-bg: #1e293b; --pill-fg: #cbd5e1; --pill-hover: #334155;
+  --shadow: 0 1px 3px rgba(0,0,0,.3); --shadow-md: 0 4px 12px rgba(0,0,0,.4);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0;
+}
+
+.app-header {
+  padding: 24px 0 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.app-header h1 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.app-header .subtitle { color: var(--muted); font-size: 13px; }
+.theme-btn {
+  margin-left: auto;
+  background: var(--pill-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 10px;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+}
+.theme-btn:hover { background: var(--pill-hover); }
+
+.controls-wrap { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+.ctrl-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ctrl-label {
+  font-size: 11px; font-weight: 600; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.08em;
+  min-width: 56px; flex-shrink: 0;
+}
+.pill-group { display: flex; flex-wrap: wrap; gap: 4px; }
+.pill {
+  background: var(--pill-bg);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-size: 13px; font-weight: 500; color: var(--pill-fg);
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+  white-space: nowrap;
+}
+.pill:hover { background: var(--pill-hover); }
+.pill.active { background: var(--pill-active-bg); color: var(--pill-active-fg); border-color: var(--pill-active-bg); }
+
+.zone-toggle {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 20px; border: 1px solid;
+  cursor: pointer; font-size: 13px; font-weight: 500;
+  transition: opacity .15s; white-space: nowrap; background: transparent;
+}
+.zone-toggle.off { opacity: .3; }
+.zone-swatch { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+.mode-tabs {
+  display: flex; gap: 3px;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 3px; width: fit-content;
+}
+.mode-tab {
+  background: transparent; border: none; border-radius: 6px;
+  padding: 6px 14px; font-size: 13px; font-weight: 500;
+  color: var(--muted); cursor: pointer;
+  transition: background .15s, color .15s;
+  font-family: inherit;
+}
+.mode-tab.active { background: var(--bg2); color: var(--text); box-shadow: var(--shadow); }
+
+.chart-wrap {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 20px 20px 16px;
+  box-shadow: var(--shadow); margin-bottom: 20px;
+}
+.chart-canvas-wrap { position: relative; height: 380px; }
+@media (max-width: 600px) { .chart-canvas-wrap { height: 260px; } }
+
+.insights-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px; margin-bottom: 20px;
+}
+.insight-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 14px 16px; box-shadow: var(--shadow);
+}
+.insight-card.warn { border-color: var(--warn); background: var(--warn-dim); }
+.insight-card.ok   { border-color: var(--accent); background: var(--accent-dim); }
+.insight-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 13px; font-weight: 700; letter-spacing: 0.02em; margin-bottom: 6px;
+}
+.insight-body { font-size: 12.5px; line-height: 1.6; }
+.insight-body strong { font-weight: 600; }
+.stat-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.stat-chip {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: 500;
+}
+
+.table-section { margin-bottom: 32px; }
+.toggle-table-btn {
+  background: var(--pill-bg); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 16px; font-size: 13px; font-weight: 500;
+  color: var(--muted); cursor: pointer;
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 10px; font-family: inherit;
+}
+.toggle-table-btn:hover { background: var(--pill-hover); }
+.toggle-table-btn .arrow { transition: transform .2s; display: inline-block; }
+.toggle-table-btn.open .arrow { transform: rotate(90deg); }
+.table-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+.data-table {
+  border-collapse: collapse; width: 100%; font-size: 12px; min-width: 400px;
+}
+.data-table th {
+  background: var(--bg3); padding: 7px 10px; text-align: right;
+  font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--border); white-space: nowrap;
+}
+.data-table th:first-child { text-align: left; }
+.data-table td {
+  padding: 5px 10px; text-align: right;
+  border-bottom: 1px solid var(--border); color: var(--text);
+}
+.data-table td:first-child { font-weight: 500; color: var(--muted); text-align: left; }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: var(--bg3); }
+.cell-null { color: var(--border) !important; }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <h1>Rentabilité XP par zone</h1>
+  <span class="subtitle">XP moyen attendu par combat · niveaux 1–50 · formule exacte du jeu</span>
+  <button class="theme-btn" onclick="toggleTheme()" title="Basculer le thème">◑</button>
+</div>
+
+<div class="controls-wrap">
+  <div class="ctrl-row">
+    <span class="ctrl-label">Vue</span>
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-mode="zones" onclick="setMode('zones')">Comparer les zones</button>
+      <button class="mode-tab" data-mode="groups" onclick="setMode('groups')">Comparer les groupes</button>
+    </div>
+  </div>
+
+  <div id="ctrl-zones">
+    <div class="ctrl-row">
+      <span class="ctrl-label">Groupe</span>
+      <div class="pill-group" id="group-pills">
+        <button class="pill" data-group="1" onclick="setGroup(1)">Solo</button>
+        <button class="pill" data-group="2" onclick="setGroup(2)">Duo</button>
+        <button class="pill active" data-group="3" onclick="setGroup(3)">Trio</button>
+        <button class="pill" data-group="4" onclick="setGroup(4)">Quatuor</button>
+        <button class="pill" data-group="5" onclick="setGroup(5)">Quintette</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <span class="ctrl-label">Zones</span>
+      <div class="pill-group" id="zone-toggles"></div>
+    </div>
+  </div>
+
+  <div id="ctrl-groups" hidden>
+    <div class="ctrl-row">
+      <span class="ctrl-label">Zone</span>
+      <div class="pill-group" id="zone-pills"></div>
+    </div>
+  </div>
+</div>
+
+<div class="chart-wrap">
+  <div class="chart-canvas-wrap">
+    <canvas id="mainChart"></canvas>
+  </div>
+</div>
+
+<div class="insights-grid" id="insights"></div>
+
+<div class="table-section">
+  <button class="toggle-table-btn" id="toggle-table-btn" onclick="toggleTable()">
+    <span class="arrow">▶</span> Tableau des valeurs
+  </button>
+  <div id="table-container" hidden></div>
+</div>
+
+<script>
+const XP_DATA = {"DINOLAND":{"1":[17,21,21,20,20,16,21,20,19,18,15,15,15,16,13,11,10,10,11,12,13,11,9,8,8,7,7,6,6,6,6,5,5,5,5,5,5,5,5,4,4,4,4,4,4,4,4,4,3,3],"2":[25,31,32,30,30,24,31,26,25,24,19,19,19,19,17,15,13,13,13,14,17,14,12,11,10,9,8,8,7,7,7,6,6,6,6,5,5,5,5,5,5,4,4,4,4,4,4,4,4,4],"3":[33,41,42,40,40,29,33,32,30,26,21,22,23,23,19,17,15,15,15,17,20,16,13,12,11,10,9,8,8,8,7,7,7,6,6,6,6,5,5,5,5,5,4,4,4,4,4,4,4,4],"4":[41,52,53,43,44,33,38,36,31,27,25,24,24,26,22,18,17,16,16,19,22,18,15,13,12,11,10,9,9,8,8,7,7,7,6,6,6,6,5,5,5,5,5,5,4,4,4,4,4,4],"5":[41,52,53,43,40,30,35,30,26,25,22,21,22,23,20,17,15,14,15,16,19,16,14,12,10,9,9,8,7,7,7,6,6,6,5,5,5,5,5,4,4,4,4,4,4,4,3,3,3,3]},"GTOUTCHAUD":{"1":[11,16,20,19,17,13,12,13,14,17,15,14,13,13,12,11,12,13,14,14,11,10,9,8,8,7,7,6,6,6,5,5,5,5,5,5,4,4,4,4,4,4,4,4,4,3,3,3,3,3],"2":[17,24,30,28,26,19,19,17,18,23,19,17,16,14,14,13,15,16,18,18,15,13,11,10,9,8,8,8,7,7,7,6,6,6,5,5,5,5,5,5,4,4,4,4,4,4,4,4,4,3],"3":[22,32,39,37,35,22,20,20,22,26,22,20,18,16,15,14,18,19,20,22,18,15,13,12,11,10,9,8,8,7,7,7,7,6,6,6,6,5,5,5,5,5,4,4,4,4,4,4,4,4],"4":[28,40,49,41,38,25,22,23,23,28,25,21,19,18,16,15,19,21,22,25,20,17,15,13,12,11,10,9,9,8,8,7,7,6,6,6,6,6,5,5,5,5,5,4,4,4,4,4,4,4],"5":[28,40,49,41,34,22,21,19,20,26,22,19,17,15,14,13,17,19,20,22,18,15,13,12,10,9,9,8,8,7,7,6,6,6,5,5,5,5,5,4,4,4,4,4,4,4,3,3,3,3]},"ILES":{"1":[21,30,21,17,13,9,9,11,11,10,9,9,9,9,12,13,16,20,17,14,12,11,11,11,13,11,9,8,7,7,6,6,5,5,5,5,5,5,5,4,4,4,4,4,4,4,4,3,3,3],"2":[32,46,32,25,19,14,14,16,15,14,12,12,11,10,14,17,21,26,21,17,15,14,14,15,17,13,11,10,9,8,8,7,7,6,6,6,6,5,5,5,5,5,5,4,4,4,4,4,4,4],"3":[43,61,42,34,26,17,17,20,18,16,14,14,13,12,16,20,25,30,24,21,18,16,16,17,19,16,13,12,10,9,9,8,8,7,7,6,6,6,6,5,5,5,5,5,5,4,4,4,4,4],"4":[53,76,53,38,30,21,20,23,20,18,17,15,14,14,18,21,28,34,27,23,19,18,18,19,21,18,15,13,11,10,9,9,8,8,7,7,6,6,6,6,6,5,5,5,5,5,4,4,4,4],"5":[53,76,53,38,28,19,19,20,18,17,15,14,13,12,17,20,25,31,25,20,17,16,16,17,19,16,13,11,10,9,8,8,7,7,6,6,6,5,5,5,5,5,4,4,4,4,4,4,3,3]},"JUNGLE":{"1":[null,null,null,14,15,15,17,15,14,13,13,12,13,14,15,12,11,11,12,14,11,9,8,8,9,11,13,17,14,11,10,9,7,7,6,6,6,5,5,5,4,4,4,4,4,4,4,4,3,3],"2":[null,null,null,21,23,22,25,22,20,19,17,17,17,18,19,16,14,14,16,17,14,13,11,10,12,13,17,22,17,14,12,11,9,9,8,7,7,6,6,6,5,5,5,5,5,4,4,4,4,4],"3":[null,null,null,28,31,28,30,27,26,23,21,20,21,21,22,19,18,17,18,21,17,14,13,11,14,15,20,26,21,17,14,12,11,10,9,8,8,7,7,6,6,6,5,5,5,5,5,4,4,4],"4":[null,null,null,33,36,33,36,33,29,26,25,23,23,24,26,21,20,19,20,23,19,16,14,13,15,17,22,28,23,19,15,14,12,11,10,9,8,8,7,7,7,6,6,6,5,5,5,5,5,4],"5":[null,null,null,33,34,31,35,30,27,25,23,21,21,22,24,20,18,17,18,21,17,15,13,11,13,15,20,26,21,17,14,12,10,10,9,8,7,7,6,6,6,5,5,5,5,5,4,4,4,4]},"STEPPE":{"1":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,13,13,14,15,12,10,9,10,10,9,9,9,11,12,10,9,7,6,7,8,10,12,10,8,7,6,5,5,4,4,4,4,3,3],"2":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,17,18,19,19,16,14,12,13,14,12,12,13,14,16,13,11,10,9,10,11,13,16,13,11,9,8,7,6,6,5,5,4,4,4],"3":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,21,21,21,22,19,16,15,16,18,15,15,16,18,19,15,13,11,10,11,13,16,19,15,12,11,9,8,7,7,6,5,5,5,5],"4":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,24,24,24,25,21,18,17,18,21,17,17,18,20,22,17,15,13,11,13,14,17,22,17,14,12,10,9,8,7,7,6,6,5,5],"5":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,22,22,22,23,18,17,16,17,20,16,16,17,18,20,16,13,11,10,11,13,16,19,16,13,11,9,8,7,6,6,5,5,5,4]},"DINOWEST":{"1":[null,null,null,12,13,13,15,13,12,12,11,12,13,14,15,12,11,10,9,8,7,7,7,6,6,6,6,5,5,5,5,11,12,12,12,10,9,7,7,6,5,5,5,4,4,4,3,3,3,3],"2":[null,null,null,18,20,19,22,18,17,16,14,15,16,17,19,16,14,12,11,10,9,9,8,8,7,7,7,6,6,6,6,15,15,16,16,13,11,10,8,8,7,6,6,5,5,5,4,4,4,4],"3":[null,null,null,25,27,23,24,22,20,18,15,17,19,21,22,19,16,14,12,12,11,10,9,9,8,8,7,7,7,6,6,17,19,19,20,16,13,11,10,9,8,7,7,6,6,5,5,5,5,4],"4":[null,null,null,28,30,26,28,25,21,19,18,19,20,24,25,21,18,16,14,13,12,11,10,9,9,8,8,7,7,7,6,20,21,22,22,18,15,13,11,10,9,8,7,7,6,6,6,5,5,5],"5":[null,null,null,28,27,24,25,21,19,18,16,17,19,21,23,19,16,14,12,11,10,9,9,8,8,7,7,6,6,6,5,18,19,20,20,16,14,12,10,9,8,7,7,6,6,5,5,5,4,4]},"ILEMONSTRE":{"1":[null,null,15,17,18,17,16,15,14,14,13,13,13,13,12,12,12,13,14,14,12,11,10,11,13,11,10,9,10,12,10,8,7,6,6,5,5,5,4,4,4,4,4,4,3,3,3,3,3,3],"2":[null,null,22,25,27,26,24,22,21,20,19,18,18,17,16,16,16,17,18,18,15,14,13,15,17,14,12,12,13,15,13,10,9,8,7,7,6,6,5,5,5,5,5,4,4,4,4,4,4,3],"3":[null,null,29,34,36,33,29,28,26,24,23,22,22,20,19,19,20,20,21,22,18,16,16,17,20,16,14,14,16,18,14,12,11,9,8,8,7,7,6,6,6,5,5,5,5,4,4,4,4,4],"4":[null,null,37,40,43,40,35,33,31,28,27,26,24,24,22,21,23,23,24,25,20,18,18,19,22,18,16,16,17,20,16,14,12,10,9,9,8,7,7,6,6,6,5,5,5,5,5,4,4,4],"5":[null,null,37,40,42,38,34,31,28,27,26,24,23,22,21,20,21,21,22,22,18,17,16,18,20,16,15,14,16,18,15,12,11,9,8,8,7,6,6,6,5,5,5,5,4,4,4,4,4,4]},"DARKWORLD":{"1":[null,null,null,null,null,null,null,null,null,null,null,14,15,16,16,14,12,11,11,13,10,12,14,18,20,18,16,15,14,13,6,6,5,5,5,5,4,4,4,4,4,4,4,3,3,3,3,3,3,3],"2":[null,null,null,null,null,null,null,null,null,null,null,19,21,21,23,19,16,15,15,16,14,18,21,26,31,27,25,23,22,21,9,8,7,7,6,6,6,6,5,5,5,5,5,4,4,4,4,4,4,4],"3":[null,null,null,null,null,null,null,null,null,null,null,24,26,27,28,23,21,19,18,20,17,22,26,33,40,36,32,30,29,27,10,9,9,8,8,7,7,7,6,6,6,6,5,5,5,5,5,4,4,4],"4":[null,null,null,null,null,null,null,null,null,null,null,29,30,32,33,27,24,21,21,23,19,25,31,40,47,43,39,36,34,32,12,11,10,9,9,8,8,7,7,7,6,6,6,6,5,5,5,5,5,5],"5":[null,null,null,null,null,null,null,null,null,null,null,27,28,30,31,26,22,20,19,20,17,25,31,40,49,44,41,38,36,34,11,10,9,8,8,7,7,7,6,6,6,6,5,5,5,5,5,4,4,4]}};
+
+const ZONES = ['DINOLAND','GTOUTCHAUD','ILES','JUNGLE','STEPPE','DINOWEST','ILEMONSTRE','DARKWORLD'];
+const ZONE_CFG = {
+  DINOLAND:   { label: 'Dinoland',        color: '#4ade80' },
+  GTOUTCHAUD: { label: 'Grd Touf. Chaud', color: '#f97316' },
+  ILES:        { label: 'Îles',            color: '#22d3ee' },
+  JUNGLE:     { label: 'Jungle',          color: '#a3e635' },
+  STEPPE:     { label: 'Steppe',          color: '#fcd34d' },
+  DINOWEST:   { label: 'DinoWest',        color: '#a78bfa' },
+  ILEMONSTRE: { label: 'Île Monstre',     color: '#f472b6' },
+  DARKWORLD:  { label: 'Monde Sombre',    color: '#ef4444' },
+};
+const GROUP_CFG = {
+  1: { label: 'Solo',      color: '#ffd700' },
+  2: { label: 'Duo',       color: '#6ee7b7' },
+  3: { label: 'Trio',      color: '#60a5fa' },
+  4: { label: 'Quatuor',   color: '#c084fc' },
+  5: { label: 'Quintette', color: '#fb7185' },
+};
+
+let currentMode = 'zones';
+let selectedGroup = 3;
+let selectedZone = 'DARKWORLD';
+let activeZones = new Set(ZONES);
+let chart = null;
+const LEVELS = Array.from({length: 50}, (_, i) => i + 1);
+
+function getTheme() {
+  const a = document.documentElement.getAttribute('data-theme');
+  return a || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+}
+function toggleTheme() {
+  document.documentElement.setAttribute('data-theme', getTheme() === 'dark' ? 'light' : 'dark');
+  updateChartColors();
+}
+function chartColors() {
+  const dark = getTheme() === 'dark';
+  return {
+    text: dark ? '#94a3b8' : '#64748b',
+    grid: dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)',
+    titleFg: dark ? '#e2e8f0' : '#0f172a',
+    bodyFg: dark ? '#cbd5e1' : '#334155',
+    tooltipBg: dark ? '#1e293b' : '#ffffff',
+    tooltipBorder: dark ? '#334155' : '#e2e8f0',
+  };
+}
+
+function buildDatasets() {
+  if (currentMode === 'zones') {
+    return [...activeZones].map(zone => ({
+      label: ZONE_CFG[zone].label,
+      data: XP_DATA[zone][String(selectedGroup)],
+      borderColor: ZONE_CFG[zone].color,
+      backgroundColor: 'transparent',
+      borderWidth: 2, pointRadius: 2.5, pointHoverRadius: 6,
+      spanGaps: false, tension: 0.3,
+    }));
+  }
+  return [1,2,3,4,5].map(g => ({
+    label: GROUP_CFG[g].label,
+    data: XP_DATA[selectedZone][String(g)],
+    borderColor: GROUP_CFG[g].color,
+    backgroundColor: 'transparent',
+    borderWidth: 2, pointRadius: 2.5, pointHoverRadius: 6,
+    spanGaps: false, tension: 0.3,
+  }));
+}
+
+function buildOptions() {
+  const c = chartColors();
+  return {
+    responsive: true, maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: {
+        position: 'top',
+        labels: { color: c.text, usePointStyle: true, pointStyleWidth: 16, font: { size: 12, family: 'Inter' }, padding: 16 }
+      },
+      tooltip: {
+        mode: 'index', intersect: false,
+        backgroundColor: c.tooltipBg, borderColor: c.tooltipBorder, borderWidth: 1,
+        titleColor: c.titleFg, bodyColor: c.bodyFg, padding: 10,
+        callbacks: {
+          title: ctx => `Niveau ${ctx[0].label}`,
+          label: ctx => ctx.parsed.y == null
+            ? ` ${ctx.dataset.label}: —`
+            : ` ${ctx.dataset.label}: ${ctx.parsed.y} XP`,
+        }
+      }
+    },
+    scales: {
+      x: {
+        ticks: { color: c.text, font: { size: 11 }, maxTicksLimit: 25, callback: (_, i) => LEVELS[i] },
+        grid: { color: c.grid },
+        title: { display: true, text: 'Niveau', color: c.text, font: { size: 11 } },
+      },
+      y: {
+        ticks: { color: c.text, font: { size: 11 } },
+        grid: { color: c.grid },
+        title: { display: true, text: 'XP par combat', color: c.text, font: { size: 11 } },
+        beginAtZero: true,
+      }
+    }
+  };
+}
+
+function initChart() {
+  const ctx = document.getElementById('mainChart').getContext('2d');
+  chart = new Chart(ctx, { type: 'line', data: { labels: LEVELS, datasets: buildDatasets() }, options: buildOptions() });
+}
+function updateChart() { chart.data.datasets = buildDatasets(); chart.options = buildOptions(); chart.update(); }
+function updateChartColors() { chart.options = buildOptions(); chart.update(); }
+
+function buildZoneToggles() {
+  const wrap = document.getElementById('zone-toggles');
+  ZONES.forEach(zone => {
+    const cfg = ZONE_CFG[zone];
+    const btn = document.createElement('button');
+    btn.className = 'zone-toggle';
+    btn.dataset.zone = zone;
+    btn.style.borderColor = cfg.color + '90';
+    btn.style.color = cfg.color;
+    btn.innerHTML = `<span class="zone-swatch" style="background:${cfg.color}"></span>${cfg.label}`;
+    btn.onclick = () => toggleZone(zone);
+    wrap.appendChild(btn);
+  });
+}
+
+function buildZonePills() {
+  const wrap = document.getElementById('zone-pills');
+  ZONES.forEach(zone => {
+    const btn = document.createElement('button');
+    btn.className = 'pill' + (zone === selectedZone ? ' active' : '');
+    btn.dataset.zone = zone;
+    btn.textContent = ZONE_CFG[zone].label;
+    btn.onclick = () => { selectedZone = zone; renderZonePills(); updateChart(); renderInsights(); if (!document.getElementById('table-container').hidden) renderTable(); };
+    wrap.appendChild(btn);
+  });
+}
+
+function renderZonePills() {
+  document.querySelectorAll('#zone-pills .pill').forEach(b => b.classList.toggle('active', b.dataset.zone === selectedZone));
+}
+
+function toggleZone(zone) {
+  if (activeZones.has(zone)) {
+    if (activeZones.size <= 1) return;
+    activeZones.delete(zone);
+  } else {
+    activeZones.add(zone);
+  }
+  document.querySelector(`#zone-toggles [data-zone="${zone}"]`).classList.toggle('off', !activeZones.has(zone));
+  updateChart();
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-tab').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  document.getElementById('ctrl-zones').hidden = mode !== 'zones';
+  document.getElementById('ctrl-groups').hidden = mode !== 'groups';
+  updateChart(); renderInsights();
+  if (!document.getElementById('table-container').hidden) renderTable();
+}
+
+function setGroup(g) {
+  selectedGroup = g;
+  document.querySelectorAll('#group-pills .pill').forEach(b => b.classList.toggle('active', Number(b.dataset.group) === g));
+  updateChart(); renderInsights();
+  if (!document.getElementById('table-container').hidden) renderTable();
+}
+
+function renderInsights() {
+  const wrap = document.getElementById('insights');
+  wrap.innerHTML = '';
+
+  if (currentMode === 'groups') {
+    if (selectedZone === 'DARKWORLD') {
+      const lv25 = [1,2,3,4,5].map(g => XP_DATA.DARKWORLD[g][24]);
+      const lv30 = [1,2,3,4,5].map(g => XP_DATA.DARKWORLD[g][29]);
+      const lv31 = [1,2,3,4,5].map(g => XP_DATA.DARKWORLD[g][30]);
+      wrap.innerHTML += `<div class="insight-card warn">
+        <div class="insight-title">⚡ Anomalie : Monde Sombre niveaux 20–30</div>
+        <div class="insight-body">
+          Les monstres AMENCIAO et AMENPENNE (niv. 25) ont un <strong>xpBonus +5 par instance</strong>, non divisé par la taille du groupe.
+          Un groupe plus grand génère plus de monstres par combat → plus de bonus flat par personne.
+          <div class="stat-row">
+            ${lv25.map((v,i)=>`<span class="stat-chip" style="border-color:${GROUP_CFG[i+1].color}">${GROUP_CFG[i+1].label} : ${v} XP</span>`).join('')}
+          </div>
+          <div class="stat-row" style="margin-top:4px">
+            <span class="stat-chip">G5 vs Solo niv.25 : +${Math.round((lv25[4]/lv25[0]-1)*100)}%</span>
+            <span class="stat-chip">Chute niv.31 : ${lv30[2]}→${lv31[2]} XP (Trio)</span>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    const zone = selectedZone;
+    let refLv = 25;
+    for (let lv = 1; lv <= 50; lv++) {
+      if ([1,2,3,4,5].every(g => XP_DATA[zone][g][lv-1] !== null)) { refLv = lv; break; }
+    }
+    const soloVal = XP_DATA[zone][1][refLv-1];
+    const vals = [1,2,3,4,5].map(g => XP_DATA[zone][g][refLv-1]);
+    wrap.innerHTML += `<div class="insight-card">
+      <div class="insight-title">📊 Ratio d'efficacité — ${ZONE_CFG[zone].label}, niv. ${refLv}</div>
+      <div class="insight-body">
+        XP par membre selon la taille du groupe :
+        <div class="stat-row">
+          ${vals.map((v,i)=>v===null?'':
+            `<span class="stat-chip">${GROUP_CFG[i+1].label} : ${v}${i>0?` (${Math.round(v/soloVal*100)}%)`:''}</span>`).join('')}
+        </div>
+      </div>
+    </div>`;
+
+    const soloData = XP_DATA[zone][1].map((v,i)=>({v,lv:i+1})).filter(x=>x.v!==null);
+    const peak = soloData.reduce((a,b)=>b.v>a.v?b:a, soloData[0]);
+    wrap.innerHTML += `<div class="insight-card ok">
+      <div class="insight-title">🎯 Pic XP Solo — ${ZONE_CFG[zone].label}</div>
+      <div class="insight-body">Maximum : <strong>niv. ${peak.lv}</strong> avec <strong>${peak.v} XP</strong> par combat.</div>
+    </div>`;
+
+  } else {
+    // Zones mode
+    const g = String(selectedGroup);
+    const peaks = ZONES.map(zone => {
+      const data = XP_DATA[zone][g].filter(v=>v!==null);
+      if (!data.length) return null;
+      const max = Math.max(...data);
+      const lv = XP_DATA[zone][g].indexOf(max) + 1;
+      return { zone, max, lv };
+    }).filter(Boolean).sort((a,b)=>b.max-a.max);
+
+    wrap.innerHTML += `<div class="insight-card">
+      <div class="insight-title">🏆 Classement au pic XP — ${GROUP_CFG[selectedGroup].label}</div>
+      <div class="insight-body">
+        <div class="stat-row">
+          ${peaks.slice(0,5).map((p,i)=>
+            `<span class="stat-chip"><span style="color:${ZONE_CFG[p.zone].color}">●</span> ${i+1}. ${ZONE_CFG[p.zone].label} niv.${p.lv} : ${p.max} XP</span>`
+          ).join('')}
+        </div>
+      </div>
+    </div>`;
+
+    const efficiencies = [1,2,3,4,5].map(gs => {
+      const allVals = ZONES.flatMap(zone => XP_DATA[zone][String(gs)].filter(v=>v!==null));
+      return { gs, avg: allVals.reduce((a,b)=>a+b,0)/allVals.length };
+    });
+    const soloAvg = efficiencies[0].avg;
+    wrap.innerHTML += `<div class="insight-card${selectedGroup>=4?' warn':' ok'}">
+      <div class="insight-title">📉 Rendement moyen toutes zones (niv. 1–50)</div>
+      <div class="insight-body">
+        XP/membre vs Solo :
+        <div class="stat-row">
+          ${efficiencies.map(e=>`<span class="stat-chip" style="border-color:${GROUP_CFG[e.gs].color}">${GROUP_CFG[e.gs].label} : ${Math.round(e.avg/soloAvg*100)}%</span>`).join('')}
+        </div>
+        Exception : <strong>Monde Sombre niv. 20–30</strong> — le Quatuor (+135%) et le Quintette (+145%) dépassent le Solo à niv. 25.
+      </div>
+    </div>`;
+  }
+}
+
+function renderTable() {
+  const container = document.getElementById('table-container');
+  if (currentMode === 'zones') {
+    const zones = [...activeZones];
+    let html = `<div class="table-scroll"><table class="data-table"><thead><tr>
+      <th>Niv.</th>${zones.map(z=>`<th>${ZONE_CFG[z].label}</th>`).join('')}
+    </tr></thead><tbody>`;
+    for (let lv=1; lv<=50; lv++) {
+      html += `<tr><td>Niv. ${lv}</td>`;
+      zones.forEach(zone => {
+        const v = XP_DATA[zone][String(selectedGroup)][lv-1];
+        html += v==null ? `<td class="cell-null">—</td>` : `<td>${v}</td>`;
+      });
+      html += `</tr>`;
+    }
+    html += `</tbody></table></div>`;
+    container.innerHTML = html;
+  } else {
+    let html = `<div class="table-scroll"><table class="data-table"><thead><tr>
+      <th>Niv.</th>${[1,2,3,4,5].map(g=>`<th>${GROUP_CFG[g].label}</th>`).join('')}
+    </tr></thead><tbody>`;
+    for (let lv=1; lv<=50; lv++) {
+      html += `<tr><td>Niv. ${lv}</td>`;
+      [1,2,3,4,5].forEach(g => {
+        const v = XP_DATA[selectedZone][g][lv-1];
+        html += v==null ? `<td class="cell-null">—</td>` : `<td>${v}</td>`;
+      });
+      html += `</tr>`;
+    }
+    html += `</tbody></table></div>`;
+    container.innerHTML = html;
+  }
+}
+
+function toggleTable() {
+  const container = document.getElementById('table-container');
+  const btn = document.getElementById('toggle-table-btn');
+  container.hidden = !container.hidden;
+  btn.classList.toggle('open', !container.hidden);
+  if (!container.hidden) renderTable();
+}
+
+buildZoneToggles();
+buildZonePills();
+initChart();
+renderInsights();
+
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  if (!document.documentElement.hasAttribute('data-theme')) updateChartColors();
+});
+</script>
+</body>
+</html>
